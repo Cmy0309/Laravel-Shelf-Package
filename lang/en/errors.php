@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'title_not_found' => 'The title does not exist.',
+    'season_not_found' => 'The season does not exist.',
+    'unit_not_found' => 'The episode does not exist.',
+    'unit_not_in_run' => 'The episode is not part of this watch.',
+    'run_not_found' => 'The watch does not exist.',
+    'record_not_found' => 'The title is not on your shelf.',
+    'person_not_found' => 'The person does not exist.',
+    'report_not_found' => 'The release report does not exist.',
+    'report_already_handled' => 'The release report has already been handled.',
+    'report_not_higher' => 'The reported episode must be after the one already released.',
+    'value_map_not_found' => 'The value mapping does not exist.',
+    'value_map_dictionary_invalid' => 'Choose a dictionary value for a mapped value.',
+    'image_not_found' => 'The image does not exist.',
+    'released_up_to_cannot_decrease' => 'The released episode cannot be lowered here; edit the season instead.',
+    'provider_not_found' => 'Data source :provider does not exist.',
+    'provider_not_configured' => 'Data source :provider is not configured.',
+    'provider_capability_missing' => 'Data source :provider cannot do this.',
+    'provider_request_failed' => 'Data source :provider could not be reached. Try again later.',
+    'provider_title_not_found' => 'Data source :provider has no such title.',
+    'merge_same_title' => 'A title cannot be merged into itself.',
+    'title_has_no_external_ids' => 'The title is not linked to any data source.',
+];

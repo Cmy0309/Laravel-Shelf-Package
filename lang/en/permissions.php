@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'shelf:module' => ['name' => 'Shelf'],
+    'shelf_record:list' => ['name' => 'My Shelf'],
+    'shelf_record:view' => ['name' => 'View My Records'],
+    'shelf_record:create' => ['name' => 'Add Records'],
+    'shelf_record:edit' => ['name' => 'Edit Records'],
+    'shelf_record:delete' => ['name' => 'Delete Records'],
+    'shelf_discover:view' => ['name' => 'Discover'],
+    'shelf_calendar:view' => ['name' => 'Release Calendar'],
+    'shelf_title:list' => ['name' => 'Title Management'],
+    'shelf_title:create' => ['name' => 'Create Title'],
+    'shelf_title:edit' => ['name' => 'Edit Title'],
+    'shelf_title:delete' => ['name' => 'Delete Title'],
+    'shelf_title:import' => ['name' => 'Import Title'],
+    'shelf_title:sync' => ['name' => 'Sync Title'],
+    'shelf_title:merge' => ['name' => 'Merge Titles'],
+    'shelf_title:view' => ['name' => 'Title Detail'],
+    'shelf_release_report:create' => ['name' => 'Report New Release'],
+    'shelf_person:view' => ['name' => 'Person Detail'],
+    'shelf_person:edit' => ['name' => 'Edit Person'],
+    'shelf_release_report:list' => ['name' => 'Release Reports'],
+    'shelf_release_report:handle' => ['name' => 'Handle Release Reports'],
+    'shelf_value_map:list' => ['name' => 'Value Maps'],
+    'shelf_value_map:edit' => ['name' => 'Edit Value Map'],
+    'shelf_sync_run:list' => ['name' => 'Sync Runs'],
+];
