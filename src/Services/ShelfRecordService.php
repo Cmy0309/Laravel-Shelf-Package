@@ -1,0 +1,471 @@
+<?php
+
+namespace PluginPlatform\Shelf\Services;
+
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
+use PluginPlatform\Core\Services\BaseService;
+use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
+use PluginPlatform\Shelf\Enums\ShelfRunStatus;
+use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
+use PluginPlatform\Shelf\Exceptions\ShelfException;
+use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
+use PluginPlatform\Shelf\Interfaces\ShelfRecordServiceInterface;
+use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
+use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Jobs\CacheShelfImagesJob;
+use PluginPlatform\Shelf\Models\ShelfRun;
+use PluginPlatform\Shelf\Models\ShelfTitle;
+use PluginPlatform\Shelf\Models\ShelfUnit;
+use PluginPlatform\Shelf\Models\ShelfUserTitle;
+use PluginPlatform\Shelf\Services\Internal\ShelfProgressCalculator;
+use PluginPlatform\Shelf\Services\Internal\ShelfRecordPresenter;
+use PluginPlatform\Shelf\Services\Internal\ShelfRecordWriter;
+use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;
+
+/**
+ * The signed-in user's own shelf (resource shelf.record, row scope 'own' on user_id). Every query here is also
+ * limited to the signed-in user, so My Shelf never shows another user's records.
+ *
+ * A run is one viewing; units are logged in any order; a log may keep the position inside a unit and becomes
+ * completed at shelf_auto_complete_percent of the unit's length.
+ */
+class ShelfRecordService extends BaseService implements ShelfRecordServiceInterface
+{
+    private const ACTIVE_STATUSES = ['interested', 'waiting', 'in_progress'];
+
+    public function __construct(
+        private readonly ShelfRecordRepositoryInterface $recordRepository,
+        private readonly ShelfTitleRepositoryInterface $titleRepository,
+        private readonly ShelfSeasonRepositoryInterface $seasonRepository,
+        private readonly ShelfTitleCardBuilder $cardBuilder,
+        private readonly ShelfRecordPresenter $recordPresenter,
+        private readonly ShelfProgressCalculator $progressCalculator,
+        private readonly ShelfRecordWriter $recordWriter,
+        private readonly DataAccessManager $dataAccessManager,
+        private readonly SettingContract $settingService,
+    ) {}
+
+    public function getShelfRecordList(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $paginator = $this->recordRepository->getUserTitleList($this->userId(), (int) ($data['pageNumber'] ?? 1), (int) ($data['pageSize'] ?? 30), [
+            'status' => $data['status'] ?? null,
+            'type' => $data['type'] ?? null,
+            'keyword' => $data['keyword'] ?? null,
+            'favorite' => filter_var($data['favorite'] ?? false, FILTER_VALIDATE_BOOL),
+        ]);
+
+        $titles = $paginator->getCollection()->map(fn (ShelfUserTitle $record): ?ShelfTitle => $record->title)->filter()->values()->all();
+
+        return [
+            'titles' => $this->cardBuilder->build($titles, $this->userId()),
+            'total' => $paginator->total(),
+            'totalPageNumber' => $paginator->lastPage(),
+        ];
+    }
+
+    public function getShelfHomeSummary(): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $userId = $this->userId();
+        $continue = $this->recordRepository->getUserTitlesByStatus($userId, [ShelfUserTitleStatus::IN_PROGRESS->value], 20);
+        $titles = $continue->map(fn (ShelfUserTitle $record): ?ShelfTitle => $record->title)->filter()->values();
+        $cards = $this->cardBuilder->build($titles->all(), $userId);
+        foreach ($titles as $index => $title) {
+            $run = $continue[$index]->currentRun;
+            $cards[$index]['progress'] = $run === null ? null : $this->progressCalculator->evaluate($title, $run);
+            $next = $cards[$index]['progress']['next_unit_id'] ?? null;
+            $cards[$index]['next_unit'] = $next === null ? null : $this->unitSummary($this->seasonRepository->findUnitById($next));
+        }
+
+        return [
+            'counts' => $this->recordRepository->countUserTitlesByStatus($userId),
+            'continue' => $cards,
+            'updates' => $this->releaseItems($userId, now()->startOfDay()->subDay(), now()->endOfDay()->addDays(7)),
+        ];
+    }
+
+    public function saveShelfUserTitle(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $title = $this->findTitle($data['title_id'] ?? null);
+        $input = array_intersect_key($data, array_flip(['status', 'rating', 'is_favorite', 'note']));
+
+        return DB::transaction(function () use ($title, $input): array {
+            $record = $this->ensureRecord($title, $input['status'] ?? null);
+            if (($input['status'] ?? null) === ShelfUserTitleStatus::DROPPED->value && $record->currentRun !== null
+                && $record->currentRun->status === ShelfRunStatus::IN_PROGRESS->value) {
+                $this->recordRepository->updateRun($record->currentRun, ['status' => ShelfRunStatus::DROPPED->value]);
+            }
+            $this->recordRepository->updateUserTitle($record, $input);
+
+            return $this->result($title);
+        });
+    }
+
+    public function removeShelfUserTitle(array $data): bool
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $title = $this->findTitle($data['title_id'] ?? null);
+        $record = $this->recordRepository->findUserTitle($this->userId(), (int) $title->id) ?? throw ShelfException::recordNotFound();
+        $this->dataAccessManager->authorizeCurrentRow($record);
+
+        return $this->recordRepository->deleteUserTitle($record->id);
+    }
+
+    public function markShelfTitleWatched(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $title = $this->findTitle($data['title_id'] ?? null);
+
+        return DB::transaction(function () use ($title): array {
+            $this->ensureRecord($title, ShelfUserTitleStatus::IN_PROGRESS->value);
+            $this->recordWriter->markWatched($title, $this->userId());
+
+            return $this->result($title);
+        });
+    }
+
+    public function plusOneShelfRun(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $title = $this->findTitle($data['title_id'] ?? null);
+
+        return DB::transaction(function () use ($title): array {
+            $record = $this->ensureRecord($title, ShelfUserTitleStatus::IN_PROGRESS->value);
+            $run = $this->currentRunFor($record, $title);
+            $next = $this->progressCalculator->evaluate($title, $run)['next_unit_id'];
+            if ($next === null) {
+                return [...$this->result($title), 'unit' => null, 'unreleased' => false];
+            }
+
+            $unit = $this->seasonRepository->findUnitById($next) ?? throw ShelfException::unitNotFound();
+            $this->recordRepository->upsertLog($run, (int) $unit->id, ['is_completed' => true]);
+            $this->recordRepository->updateRun($run, ['last_unit_id' => $unit->id]);
+            $this->progressCalculator->refresh($title, $run->refresh(), $record->refresh());
+
+            return [...$this->result($title), 'unit' => $this->unitSummary($unit), 'unreleased' => !$this->isReleased($title, $unit)];
+        });
+    }
+
+    public function startShelfRun(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $title = $this->findTitle($data['title_id'] ?? null);
+        $seasonId = isset($data['season_id']) ? (int) $data['season_id'] : null;
+        if ($seasonId !== null) {
+            $season = $this->seasonRepository->findSeasonById($seasonId);
+            if ($season === null || (int) $season->title_id !== (int) $title->id) {
+                throw ShelfException::seasonNotFound();
+            }
+        }
+
+        return DB::transaction(function () use ($title, $seasonId, $data): array {
+            $record = $this->ensureRecord($title, ShelfUserTitleStatus::IN_PROGRESS->value);
+            $run = $this->createRun($record, $title, $seasonId, $data['platform'] ?? null);
+            $this->recordRepository->updateUserTitle($record, ['status' => ShelfUserTitleStatus::IN_PROGRESS->value, 'current_run_id' => $run->id]);
+
+            return [...$this->result($title), 'run_id' => $run->id];
+        });
+    }
+
+    public function setShelfCurrentRun(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+        $status = match ($run->status) {
+            ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
+            ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
+            default => ShelfUserTitleStatus::IN_PROGRESS->value,
+        };
+        $this->recordRepository->updateUserTitle($record, ['current_run_id' => $run->id, 'status' => $status]);
+
+        return $this->result($title);
+    }
+
+    public function updateShelfRun(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+        $input = array_intersect_key($data, array_flip(['status', 'platform', 'note']));
+
+        return DB::transaction(function () use ($run, $record, $title, $input): array {
+            $this->recordRepository->updateRun($run, $input);
+            if (isset($input['status']) && (int) $record->current_run_id === (int) $run->id) {
+                $this->recordRepository->updateUserTitle($record, ['status' => match ($input['status']) {
+                    ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
+                    ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
+                    default => ShelfUserTitleStatus::IN_PROGRESS->value,
+                }]);
+            }
+
+            return $this->result($title);
+        });
+    }
+
+    public function deleteShelfRun(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+
+        return DB::transaction(function () use ($run, $record, $title): array {
+            $wasCurrent = (int) $record->current_run_id === (int) $run->id;
+            $this->recordRepository->deleteRun($run->id);
+            if ($wasCurrent) {
+                $latest = $this->recordRepository->getRuns($record)->last();
+                $this->recordRepository->updateUserTitle($record, ['current_run_id' => $latest?->id]);
+            }
+
+            return $this->result($title);
+        });
+    }
+
+    public function toggleShelfUnit(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+        $unit = $this->findUnitOfRun($title, $run, $data['unit_id'] ?? null);
+        $completed = filter_var($data['is_completed'] ?? true, FILTER_VALIDATE_BOOL);
+
+        return DB::transaction(function () use ($run, $record, $title, $unit, $completed): array {
+            if ($completed) {
+                $this->recordRepository->upsertLog($run, (int) $unit->id, ['is_completed' => true]);
+                $this->recordRepository->updateRun($run, ['last_unit_id' => $unit->id]);
+            } else {
+                $this->recordRepository->deleteLog($run, (int) $unit->id);
+            }
+            $this->progressCalculator->refresh($title, $run->refresh(), $record->refresh());
+
+            return [...$this->result($title), 'unreleased' => $completed && !$this->isReleased($title, $unit)];
+        });
+    }
+
+    public function markShelfUnitsUpTo(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+        $unit = $this->findUnitOfRun($title, $run, $data['unit_id'] ?? null);
+
+        return DB::transaction(function () use ($run, $record, $title, $unit): array {
+            $ids = [];
+            foreach ($this->progressCalculator->scopeUnits($title, $run->season_id) as $scopeUnit) {
+                if ($scopeUnit->counts_toward_progress || (int) $scopeUnit->id === (int) $unit->id) {
+                    $ids[] = (int) $scopeUnit->id;
+                }
+                if ((int) $scopeUnit->id === (int) $unit->id) {
+                    break;
+                }
+            }
+            $this->recordRepository->completeUnits($run, $ids);
+            $this->recordRepository->updateRun($run, ['last_unit_id' => $unit->id]);
+            $this->progressCalculator->refresh($title, $run->refresh(), $record->refresh());
+
+            return [...$this->result($title), 'unreleased' => !$this->isReleased($title, $unit)];
+        });
+    }
+
+    public function saveShelfUnitPosition(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
+        $unit = $this->findUnitOfRun($title, $run, $data['unit_id'] ?? null);
+        $position = (int) $data['position_value'];
+        $positionUnit = $data['position_unit'] ?? ShelfMeasureUnit::SECOND->value;
+        $length = isset($data['length_value']) ? (int) $data['length_value'] : $this->unitLength($title, $unit, $positionUnit);
+
+        return DB::transaction(function () use ($run, $record, $title, $unit, $position, $positionUnit, $length): array {
+            $percent = max(1, (int) $this->settingService->getSettingValueByKey('shelf_auto_complete_percent', 95));
+            $completed = $positionUnit === ShelfMeasureUnit::PERCENT->value
+                ? $position >= $percent
+                : ($length !== null && $length > 0 && $position * 100 >= $length * $percent);
+
+            $this->recordRepository->upsertLog($run, (int) $unit->id, [
+                'is_completed' => $completed,
+                'position_value' => $position,
+                'position_unit' => $positionUnit,
+                'length_value' => $length,
+            ]);
+            $this->recordRepository->updateRun($run, ['last_unit_id' => $unit->id]);
+            $this->progressCalculator->refresh($title, $run->refresh(), $record->refresh());
+
+            return [...$this->result($title), 'is_completed' => $completed];
+        });
+    }
+
+    /** Shelf row of the user for a title; created with the given status when missing. */
+    private function ensureRecord(ShelfTitle $title, ?string $status): ShelfUserTitle
+    {
+        $record = $this->recordRepository->findUserTitleForUpdate($this->userId(), (int) $title->id);
+        if ($record !== null) {
+            $this->dataAccessManager->authorizeCurrentRow($record);
+
+            return $record;
+        }
+
+        $record = $this->recordRepository->createUserTitle([
+            'user_id' => $this->userId(),
+            'title_id' => $title->id,
+            'status' => $status ?? ShelfUserTitleStatus::INTERESTED->value,
+        ]);
+
+        // Image cache mode 'library': pictures of titles someone keeps are stored locally.
+        if ($this->settingService->getSettingValueByKey('shelf_image_cache_mode', 'library') !== 'none') {
+            CacheShelfImagesJob::dispatch('title', [(int) $title->id])->afterCommit();
+        }
+
+        return $record;
+    }
+
+    private function currentRunFor(ShelfUserTitle $record, ShelfTitle $title): ShelfRun
+    {
+        $run = $record->currentRun;
+        if ($run !== null && $run->status !== ShelfRunStatus::DROPPED->value) {
+            return $run;
+        }
+
+        return $this->createRun($record, $title, null);
+    }
+
+    private function createRun(ShelfUserTitle $record, ShelfTitle $title, ?int $seasonId, ?string $platform = null): ShelfRun
+    {
+        $run = $this->recordRepository->createRun([
+            'user_title_id' => $record->id,
+            'user_id' => $record->user_id,
+            'title_id' => $title->id,
+            'season_id' => $seasonId,
+            'run_no' => $this->recordRepository->nextRunNo($record),
+            'status' => ShelfRunStatus::IN_PROGRESS->value,
+            'platform' => $platform,
+        ]);
+        $this->recordRepository->updateUserTitle($record, ['current_run_id' => $run->id]);
+        $record->setRelation('currentRun', $run);
+
+        return $run;
+    }
+
+    /** @return array{0: ShelfRun, 1: ShelfUserTitle, 2: ShelfTitle} */
+    private function findRun(string|int|null $id): array
+    {
+        $run = $id ? $this->recordRepository->findRunById($id) : null;
+        if ($run === null || (int) $run->user_id !== $this->userId()) {
+            throw ShelfException::runNotFound();
+        }
+
+        $record = $this->recordRepository->findUserTitleById($run->user_title_id) ?? throw ShelfException::runNotFound();
+        $this->dataAccessManager->authorizeCurrentRow($record);
+        $title = $this->titleRepository->findById($run->title_id) ?? throw ShelfException::titleNotFound();
+
+        return [$run, $record, $title];
+    }
+
+    private function findUnitOfRun(ShelfTitle $title, ShelfRun $run, string|int|null $unitId): ShelfUnit
+    {
+        $unit = $unitId ? $this->seasonRepository->findUnitById($unitId) : null;
+        if ($unit === null || (int) $unit->title_id !== (int) $title->id) {
+            throw ShelfException::unitNotFound();
+        }
+        if ($run->season_id !== null && (int) $unit->season_id !== (int) $run->season_id) {
+            throw ShelfException::unitNotInRun();
+        }
+
+        return $unit;
+    }
+
+    private function findTitle(string|int|null $id): ShelfTitle
+    {
+        if (!$id) {
+            throw ShelfException::titleNotFound();
+        }
+
+        return $this->titleRepository->findById($id) ?? throw ShelfException::titleNotFound();
+    }
+
+    private function isReleased(ShelfTitle $title, ShelfUnit $unit): bool
+    {
+        $units = $this->progressCalculator->scopeUnits($title, (int) $unit->season_id);
+
+        return $this->progressCalculator->releasedMap($title, $title->seasons()->get(), $units)[$unit->id] ?? false;
+    }
+
+    /**
+     * Length of a unit in the position's measure: its own length, else the title's typical length. Video lengths are
+     * stored in seconds (length_unit 'second'); a length in another measure cannot judge a position in seconds.
+     */
+    private function unitLength(ShelfTitle $title, ShelfUnit $unit, string $positionUnit): ?int
+    {
+        if ($positionUnit === ShelfMeasureUnit::PERCENT->value) {
+            return 100;
+        }
+        $value = $unit->length_value ?? $title->length_value;
+        $unitOfLength = ($unit->length_value !== null ? $unit->length_unit : $title->length_unit) ?? ShelfMeasureUnit::SECOND->value;
+
+        return $value === null || $unitOfLength !== $positionUnit ? null : (int) $value;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function unitSummary(?ShelfUnit $unit): ?array
+    {
+        if ($unit === null) {
+            return null;
+        }
+        $season = $unit->season;
+
+        return [
+            'id' => $unit->id,
+            'season_id' => $unit->season_id,
+            'season_no' => $season?->season_no,
+            'unit_no' => $unit->unit_no,
+            'label' => $unit->label,
+            'name' => $unit->name,
+            'release_at' => $unit->release_at,
+        ];
+    }
+
+    /** @return list<array<string, mixed>> units of the user's active titles released in the range */
+    private function releaseItems(int $userId, \DateTimeInterface $from, \DateTimeInterface $to): array
+    {
+        $titleIds = $this->recordRepository->getTitleIdsOfUser($userId, self::ACTIVE_STATUSES);
+        if ($titleIds === []) {
+            return [];
+        }
+
+        $units = $this->seasonRepository->getUnitsReleasedBetween(Carbon::instance($from), Carbon::instance($to), $titleIds);
+        $titles = $units->map(fn (ShelfUnit $unit): ?ShelfTitle => $unit->title)->filter()->unique('id')->values();
+        $cards = collect($this->cardBuilder->build($titles->all(), $userId))->keyBy('id');
+
+        return $units->map(fn (ShelfUnit $unit): array => [
+            ...$this->unitSummary($unit),
+            'released' => $unit->release_at !== null && $unit->release_at->isPast(),
+            'title' => $cards->get($unit->title_id),
+        ])->values()->all();
+    }
+
+    private function result(ShelfTitle $title): array
+    {
+        return [
+            'card' => $this->cardBuilder->buildOne($title, $this->userId()),
+            'record' => $this->recordPresenter->present($title, $this->userId()),
+        ];
+    }
+
+    private function userId(): int
+    {
+        return (int) auth()->id();
+    }
+}

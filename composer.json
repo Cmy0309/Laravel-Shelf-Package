@@ -1,0 +1,21 @@
+{
+    "name": "plugin-platform/shelf",
+    "description": "Personal watch history: titles, seasons, release schedules, runs and episode logs.",
+    "type": "plugin-platform-plugin",
+    "version": "1.0.0",
+    "priority": 9100,
+    "pluginName": "Shelf",
+    "pluginNameLower": "shelf",
+    "require": {
+        "php": "^8.5",
+        "plugin-platform/core": "^1.3.0"
+    },
+    "require-dev": {
+        "laravel/framework": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "PluginPlatform\\Shelf\\": "src/"
+        }
+    }
+}
