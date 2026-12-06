@@ -57,6 +57,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('getShelfDiscoverList', 'getShelfDiscoverList');
                 Route::get('searchShelfProviders', 'searchShelfProviders');
                 Route::get('getShelfProviderList', 'getShelfProviderList');
+                Route::post('previewShelfTitle', 'previewShelfTitle');
             });
 
             Route::get('getShelfCalendar', 'getShelfCalendar')

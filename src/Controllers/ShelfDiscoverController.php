@@ -11,6 +11,7 @@ use PluginPlatform\Shelf\Requests\BatchMarkShelfTitlesRequest;
 use PluginPlatform\Shelf\Requests\GetShelfCalendarRequest;
 use PluginPlatform\Shelf\Requests\GetShelfDiscoverListRequest;
 use PluginPlatform\Shelf\Requests\ImportShelfTitleRequest;
+use PluginPlatform\Shelf\Requests\PreviewShelfTitleRequest;
 use PluginPlatform\Shelf\Requests\SearchShelfProvidersRequest;
 
 class ShelfDiscoverController extends BaseController
@@ -34,6 +35,11 @@ class ShelfDiscoverController extends BaseController
     public function getShelfProviderList(): JsonResponse
     {
         return $this->apiSuccess('', $this->discoverService->getShelfProviderList());
+    }
+
+    public function previewShelfTitle(PreviewShelfTitleRequest $request): JsonResponse
+    {
+        return $this->apiSuccess('', $this->importService->previewShelfTitle($request->all()));
     }
 
     public function importShelfTitle(ImportShelfTitleRequest $request): JsonResponse
