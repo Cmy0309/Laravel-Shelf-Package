@@ -201,6 +201,8 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
             lengthUnit: $runtime !== null ? 'second' : null,
             summary: $json['overview'] ?? null,
             popularity: isset($json['popularity']) ? (float) $json['popularity'] : null,
+            rating: $this->rating($json),
+            ratingCount: $this->ratingCount($json),
             genres: $this->genres($json['genres'] ?? []),
             seasons: $seasons,
             credits: $this->credits($json['aggregate_credits'] ?? [], $type === 'anime', true),
@@ -238,6 +240,8 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
             lengthUnit: $runtime !== null ? 'second' : null,
             summary: $json['overview'] ?? null,
             popularity: isset($json['popularity']) ? (float) $json['popularity'] : null,
+            rating: $this->rating($json),
+            ratingCount: $this->ratingCount($json),
             genres: $this->genres($json['genres'] ?? []),
             seasons: [new SeasonData(
                 seasonNo: 1,
@@ -251,6 +255,17 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
             crossIds: $this->crossIds($json['external_ids'] ?? []),
             detailLoaded: true,
         );
+    }
+
+    /** vote_average (0-10); a title nobody voted on has none. */
+    private function rating(array $json): ?float
+    {
+        return !empty($json['vote_count']) && isset($json['vote_average']) ? round((float) $json['vote_average'], 1) : null;
+    }
+
+    private function ratingCount(array $json): ?int
+    {
+        return !empty($json['vote_count']) ? (int) $json['vote_count'] : null;
     }
 
     /** @return list<TitleData> search, discover or person-credit results (movie and tv only) */
@@ -279,6 +294,8 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
                 firstReleaseDate: $date ?: null,
                 summary: $row['overview'] ?? null,
                 popularity: isset($row['popularity']) ? (float) $row['popularity'] : null,
+                rating: $this->rating($row),
+                ratingCount: $this->ratingCount($row),
                 images: array_values(array_filter([
                     !empty($row['poster_path']) ? new ImageData('poster', $row['poster_path']) : null,
                     !empty($row['backdrop_path']) ? new ImageData('backdrop', $row['backdrop_path']) : null,

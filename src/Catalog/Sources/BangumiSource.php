@@ -192,6 +192,8 @@ class BangumiSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPer
             totalUnits: $total,
             summary: $card->summary,
             popularity: $card->popularity,
+            rating: $card->rating,
+            ratingCount: $card->ratingCount,
             genres: array_map(fn (array $tag): array => ['value' => (string) $tag['name'], 'label' => (string) $tag['name']], array_slice($json['tags'] ?? [], 0, 8)),
             seasons: [new SeasonData(
                 seasonNo: 1,
@@ -226,6 +228,8 @@ class BangumiSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPer
             firstReleaseDate: is_string($date) && $date !== '' ? $date : null,
             summary: ($row['summary'] ?? '') !== '' ? $row['summary'] : null,
             popularity: isset($row['collection']['doing']) ? (float) $row['collection']['doing'] : (isset($row['rating']['total']) ? (float) $row['rating']['total'] : null),
+            rating: !empty($row['rating']['score']) ? round((float) $row['rating']['score'], 1) : null,
+            ratingCount: !empty($row['rating']['total']) ? (int) $row['rating']['total'] : null,
             images: is_string($image) && $image !== '' ? [new ImageData('poster', str_replace('http://', 'https://', $image))] : [],
         );
     }

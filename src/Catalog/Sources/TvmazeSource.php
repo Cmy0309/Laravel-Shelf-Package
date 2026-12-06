@@ -138,6 +138,7 @@ class TvmazeSource implements FetchesTitleDetail, SearchesTitles, ShelfProviderC
             lengthUnit: $card->lengthUnit,
             summary: $card->summary,
             popularity: $card->popularity,
+            rating: $card->rating,
             genres: array_map(fn (string $genre): array => ['value' => $genre, 'label' => $genre], $show['genres'] ?? []),
             seasons: $seasons,
             credits: $credits,
@@ -175,6 +176,7 @@ class TvmazeSource implements FetchesTitleDetail, SearchesTitles, ShelfProviderC
             lengthUnit: $runtime !== null ? 'second' : null,
             summary: isset($show['summary']) ? trim(strip_tags((string) $show['summary'])) : null,
             popularity: isset($show['weight']) ? (float) $show['weight'] : null,
+            rating: !empty($show['rating']['average']) ? round((float) $show['rating']['average'], 1) : null,
             images: !empty($show['image']['original']) ? [new ImageData('poster', (string) $show['image']['original'])] : [],
             crossIds: array_values(array_filter([
                 !empty($show['externals']['imdb']) ? new ExternalRef('imdb', 'title', (string) $show['externals']['imdb'], 'https://www.imdb.com/title/'.$show['externals']['imdb']) : null,

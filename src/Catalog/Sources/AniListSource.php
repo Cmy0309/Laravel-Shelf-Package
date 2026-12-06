@@ -26,7 +26,7 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
 
     private const API = 'https://graphql.anilist.co';
 
-    private const CARD_FIELDS = 'id idMal title { romaji english native } startDate { year month day } coverImage { extraLarge large } bannerImage format status episodes popularity countryOfOrigin description(asHtml: false)';
+    private const CARD_FIELDS = 'id idMal title { romaji english native } startDate { year month day } coverImage { extraLarge large } bannerImage format status episodes popularity averageScore countryOfOrigin description(asHtml: false)';
 
     public function __construct(
         private readonly ProviderHttpClient $http,
@@ -157,6 +157,7 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
             lengthUnit: isset($media['duration']) ? 'second' : null,
             summary: $card->summary,
             popularity: $card->popularity,
+            rating: $card->rating,
             genres: array_map(fn (string $genre): array => ['value' => $genre, 'label' => $genre], $media['genres'] ?? []),
             seasons: [new SeasonData(
                 seasonNo: 1,
@@ -197,6 +198,8 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
             totalUnits: isset($row['episodes']) ? (int) $row['episodes'] : null,
             summary: isset($row['description']) ? strip_tags((string) $row['description']) : null,
             popularity: isset($row['popularity']) ? (float) $row['popularity'] : null,
+            // averageScore is 0-100.
+            rating: !empty($row['averageScore']) ? round((int) $row['averageScore'] / 10, 1) : null,
             images: array_values(array_filter([
                 !empty($row['coverImage']['extraLarge'] ?? $row['coverImage']['large'] ?? null) ? new ImageData('poster', (string) ($row['coverImage']['extraLarge'] ?? $row['coverImage']['large'])) : null,
                 !empty($row['bannerImage']) ? new ImageData('banner', (string) $row['bannerImage']) : null,

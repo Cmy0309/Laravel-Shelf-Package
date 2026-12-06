@@ -69,6 +69,13 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
             'length_value' => $title->lengthValue,
             'length_unit' => $title->lengthUnit,
             'summary' => $title->summary,
+            'ratings' => $title->rating !== null ? [[
+                'provider' => $ref->provider,
+                'provider_label' => $provider->label(),
+                'rating' => $title->rating,
+                'rating_count' => $title->ratingCount,
+                'url' => $ref->url ?? $provider->externalUrl($ref),
+            ]] : [],
             'genres' => array_values(array_map(fn (array $genre): string => (string) ($genre['label'] ?? $genre['value'] ?? ''), $title->genres)),
             'poster_url' => $image('poster'),
             'backdrop_url' => $image('backdrop') ?? $image('banner'),
