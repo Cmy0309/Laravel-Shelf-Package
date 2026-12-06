@@ -15,5 +15,7 @@ class ShelfExternalId extends BaseModel
     protected $casts = [
         'is_primary' => 'boolean',
         'last_synced_at' => 'datetime',
+        'rating' => 'float',
+        'rating_count' => 'integer',
     ];
 }

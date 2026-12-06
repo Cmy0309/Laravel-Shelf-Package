@@ -5,7 +5,8 @@ namespace PluginPlatform\Shelf\Catalog\Data;
 /**
  * A title as one provider describes it. A search or discover result fills the card fields only; a detail fetch also
  * fills seasons, credits and all images. type is a shelf_title_type value the provider is sure about; country,
- * language, genres and platforms are the provider's raw values (mapped through shelf_value_maps).
+ * language, genres and platforms are the provider's raw values (mapped through shelf_value_maps). rating is the
+ * provider's own score on a 0-10 scale, ratingCount the number of votes behind it when the provider gives one.
  */
 final readonly class TitleData
 {
@@ -37,6 +38,8 @@ final readonly class TitleData
         public ?string $lengthUnit = null,
         public ?string $summary = null,
         public ?float $popularity = null,
+        public ?float $rating = null,
+        public ?int $ratingCount = null,
         public array $genres = [],
         public array $platforms = [],
         public array $seasons = [],

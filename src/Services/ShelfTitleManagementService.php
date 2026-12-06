@@ -238,6 +238,15 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
                 'sync_status' => $externalId->sync_status,
                 'sync_error' => $externalId->sync_error,
             ])->values()->all(),
+            // Each linked provider's own score, as stored at the last import or sync.
+            'ratings' => $title->externalIds->filter(fn (ShelfExternalId $externalId): bool => $externalId->rating !== null)
+                ->map(fn (ShelfExternalId $externalId): array => [
+                    'provider' => $externalId->provider,
+                    'provider_label' => $this->providerRegistry->has($externalId->provider) ? $this->providerRegistry->get($externalId->provider)->label() : $externalId->provider,
+                    'rating' => $externalId->rating,
+                    'rating_count' => $externalId->rating_count,
+                    'url' => $externalId->url,
+                ])->values()->all(),
             'attributions' => $this->attributions($title),
             'record' => $this->recordPresenter->present($title, $this->userId()),
         ];

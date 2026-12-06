@@ -184,6 +184,8 @@ final class ShelfTitleMerger
             'sync_status' => $data->detailLoaded ? ShelfSyncStatus::SUCCESS->value : null,
             'sync_error' => null,
             'payload_hash' => sha1(serialize($data)),
+            // A result without a score (some list endpoints) keeps the stored one.
+            ...($data->rating !== null ? ['rating' => $data->rating, 'rating_count' => $data->ratingCount] : []),
         ]);
 
         foreach ($data->crossIds as $crossId) {
