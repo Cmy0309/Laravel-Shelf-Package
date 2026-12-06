@@ -13,6 +13,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Services\Internal\ShelfDiscoverAggregator;
+use PluginPlatform\Shelf\Services\Internal\ShelfProgressCalculator;
 use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;
 
 class ShelfDiscoverAggregatorTest extends BaseTestCase
@@ -87,10 +88,13 @@ class ShelfDiscoverAggregatorTest extends BaseTestCase
     {
         $externalIds = $this->createStub(ShelfExternalIdRepositoryInterface::class);
         $externalIds->method('findTargetIds')->willReturn([]);
+        $seasons = $this->createStub(ShelfSeasonRepositoryInterface::class);
+        $records = $this->createStub(ShelfRecordRepositoryInterface::class);
         $cardBuilder = new ShelfTitleCardBuilder(
             $this->createStub(ShelfImageServiceInterface::class),
-            $this->createStub(ShelfSeasonRepositoryInterface::class),
-            $this->createStub(ShelfRecordRepositoryInterface::class),
+            $seasons,
+            $records,
+            new ShelfProgressCalculator($seasons, $records),
         );
 
         return new ShelfDiscoverAggregator(new ShelfProviderRegistry([]), $externalIds, $this->createStub(ShelfTitleRepositoryInterface::class), $cardBuilder);
