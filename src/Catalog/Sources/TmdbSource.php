@@ -85,6 +85,11 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
         return self::IMAGE.$size.$path;
     }
 
+    public function probe(): void
+    {
+        $this->get('/configuration');
+    }
+
     public function externalUrl(ExternalRef $ref): ?string
     {
         return 'https://www.themoviedb.org/'.$ref->externalType.'/'.$ref->externalId;

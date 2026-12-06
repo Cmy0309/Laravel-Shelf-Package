@@ -69,6 +69,11 @@ class BangumiSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPer
         return str_starts_with($path, 'http') ? $path : 'https://lain.bgm.tv/pic/cover/l/'.ltrim($path, '/');
     }
 
+    public function probe(): void
+    {
+        $this->http->getJson(self::NAME, self::API.'/v0/subjects/253', [], $this->headers());
+    }
+
     public function externalUrl(ExternalRef $ref): ?string
     {
         return $ref->externalType === 'person' ? 'https://bgm.tv/person/'.$ref->externalId : 'https://bgm.tv/subject/'.$ref->externalId;

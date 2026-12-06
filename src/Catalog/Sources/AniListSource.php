@@ -64,6 +64,11 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
         return $path;
     }
 
+    public function probe(): void
+    {
+        $this->query('query { Media(id: 1, type: ANIME) { id } }', [], 0);
+    }
+
     public function externalUrl(ExternalRef $ref): ?string
     {
         return 'https://anilist.co/anime/'.$ref->externalId;

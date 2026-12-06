@@ -61,6 +61,11 @@ class TvmazeSource implements FetchesTitleDetail, SearchesTitles, ShelfProviderC
         return $path;
     }
 
+    public function probe(): void
+    {
+        $this->http->getJson(self::NAME, self::API.'/shows/1');
+    }
+
     public function externalUrl(ExternalRef $ref): ?string
     {
         return 'https://www.tvmaze.com/shows/'.$ref->externalId;
