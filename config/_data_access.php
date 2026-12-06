@@ -62,7 +62,112 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'name' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'type' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'release_status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'country' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'year' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'primary_provider' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'first_release_date' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'updated_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.person' => [
             'model' => ShelfPerson::class,
@@ -215,7 +320,60 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'reported_up_to' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'created_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'handled_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.value_map' => [
             'model' => ShelfValueMap::class,
@@ -248,7 +406,86 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'provider' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'kind' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'external_value' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'hit_count' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'updated_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.sync_run' => [
             'model' => ShelfSyncRun::class,
@@ -278,7 +515,47 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'trigger' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'started_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
     ],
 ];
