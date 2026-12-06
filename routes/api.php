@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
                 'data-access:shelf.record,list',
             ])->group(function () {
                 Route::get('getShelfRecordList', 'getShelfRecordList');
+                Route::get('getShelfRecordListMetadata', 'getShelfRecordListMetadata');
                 Route::get('getShelfHomeSummary', 'getShelfHomeSummary');
             });
 

@@ -11,6 +11,7 @@ return [
     'updated_at' => 'Updated At',
     'created_at' => 'Created At',
     'status' => 'Status',
+    'rating' => 'Rating',
     'reported_up_to' => 'Reported Up To',
     'handled_at' => 'Handled At',
     'provider' => 'Source',

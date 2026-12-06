@@ -27,6 +27,14 @@ class ShelfRecordController extends BaseController
     }
 
     /** Also the data of the Shelf/ShelfContinueWidget dashboard widget (config/_widgets.php). */
+    public function getShelfRecordListMetadata(): JsonResponse
+    {
+        return $this->apiSuccess('', [
+            'filters' => $this->recordService->getShelfRecordFilterableList(),
+            'sorts' => $this->recordService->getShelfRecordSortableList(),
+        ]);
+    }
+
     public function getShelfHomeSummary(): JsonResponse
     {
         return $this->apiSuccess('', $this->recordService->getShelfHomeSummary());

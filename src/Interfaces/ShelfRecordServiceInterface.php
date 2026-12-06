@@ -7,6 +7,11 @@ interface ShelfRecordServiceInterface
     /** The signed-in user's shelf as poster cards, by status. */
     public function getShelfRecordList(array $data): array;
 
+    /** Fields of the my-shelf filter panel (record fields and title fields), limited by Data Access. */
+    public function getShelfRecordFilterableList(): array;
+
+    public function getShelfRecordSortableList(): array;
+
     /** Counts per status, the continue-watching row and this week's releases of the user's titles. */
     public function getShelfHomeSummary(): array;
 

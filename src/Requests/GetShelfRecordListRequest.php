@@ -17,6 +17,9 @@ class GetShelfRecordListRequest extends BaseRequest
             'type' => ['nullable', 'string', 'max:50'],
             'keyword' => ['nullable', 'string', 'max:100'],
             'favorite' => ['nullable', 'boolean'],
+            'filters' => ['nullable', 'array'],
+            'sorts' => ['nullable', 'array'],
+            'sorts.*' => ['string', 'max:100'],
         ];
     }
 

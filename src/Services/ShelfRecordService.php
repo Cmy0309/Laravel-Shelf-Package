@@ -5,9 +5,13 @@ namespace PluginPlatform\Shelf\Services;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
+use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
+use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
+use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfRunStatus;
 use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
@@ -46,6 +50,8 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         private readonly ShelfRecordWriter $recordWriter,
         private readonly DataAccessManager $dataAccessManager,
         private readonly SettingContract $settingService,
+        private readonly EnumParserService $enumParserService,
+        private readonly DictionaryContract $dictionaryService,
     ) {}
 
     public function getShelfRecordList(array $data): array
@@ -57,7 +63,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
             'type' => $data['type'] ?? null,
             'keyword' => $data['keyword'] ?? null,
             'favorite' => filter_var($data['favorite'] ?? false, FILTER_VALIDATE_BOOL),
-        ]);
+        ], $data['filters'] ?? [], $data['sorts'] ?? []);
 
         $titles = $paginator->getCollection()->map(fn (ShelfUserTitle $record): ?ShelfTitle => $record->title)->filter()->values()->all();
 
@@ -66,6 +72,24 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];
+    }
+
+    public function getShelfRecordFilterableList(): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns(
+            DataPipelineService::process('filters.shelf_record_list', $this->buildFilterSortList('filters')),
+        );
+    }
+
+    public function getShelfRecordSortableList(): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns(
+            DataPipelineService::process('sorts.shelf_record_list', $this->buildFilterSortList('sorts')),
+        );
     }
 
     public function getShelfHomeSummary(): array
@@ -467,5 +491,50 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
     private function userId(): int
     {
         return (int) auth()->id();
+    }
+
+    /** Title fields go through the title relation; the Data Access field_map names their fields. */
+    private function buildFilterSortList(string $type): array
+    {
+        $baseList = [
+            [
+                'label' => __('shelf::filter_sort.status'),
+                'value' => 'status',
+                'type' => 'enum',
+                'options' => $this->enumParserService->getEnumDictList(ShelfUserTitleStatus::class)['value'],
+                'show_in' => ['filters'],
+            ],
+            ['label' => __('shelf::filter_sort.rating'), 'value' => 'rating', 'type' => 'number', 'show_in' => ['filters', 'sorts']],
+            ['label' => __('shelf::filter_sort.name'), 'value' => 'title.name', 'type' => 'text', 'show_in' => ['filters']],
+            [
+                'label' => __('shelf::filter_sort.type'),
+                'value' => 'title.type',
+                'type' => 'dict',
+                'options' => $this->dictionaryService->getDictionaryOptions('shelf_title_type') ?? [],
+                'show_in' => ['filters'],
+            ],
+            [
+                'label' => __('shelf::filter_sort.country'),
+                'value' => 'title.country',
+                'type' => 'dict',
+                'options' => $this->dictionaryService->getDictionaryOptions('shelf_country') ?? [],
+                'show_in' => ['filters'],
+            ],
+            [
+                'label' => __('shelf::filter_sort.release_status'),
+                'value' => 'title.release_status',
+                'type' => 'enum',
+                'options' => $this->enumParserService->getEnumDictList(ShelfReleaseStatus::class)['value'],
+                'show_in' => ['filters'],
+            ],
+            ['label' => __('shelf::filter_sort.year'), 'value' => 'title.year', 'type' => 'number', 'show_in' => ['filters']],
+            ['label' => __('shelf::filter_sort.first_release_date'), 'value' => 'title.first_release_date', 'type' => 'date', 'show_in' => ['filters']],
+            ['label' => __('shelf::filter_sort.created_at'), 'value' => 'created_at', 'type' => 'date', 'show_in' => ['filters', 'sorts']],
+            ['label' => __('shelf::filter_sort.updated_at'), 'value' => 'updated_at', 'type' => 'date', 'show_in' => ['filters', 'sorts']],
+        ];
+
+        $filtered = array_filter($baseList, fn ($item) => in_array($type, $item['show_in'], true));
+
+        return array_values(array_map(fn ($item) => array_diff_key($item, ['show_in' => '']), $filtered));
     }
 }
