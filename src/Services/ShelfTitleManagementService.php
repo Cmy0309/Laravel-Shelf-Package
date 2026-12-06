@@ -9,6 +9,7 @@ use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
+use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Enums\ShelfCategory;
@@ -61,6 +62,7 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
         private readonly EnumParserService $enumParserService,
         private readonly DictionaryContract $dictionaryService,
         private readonly HtmlSanitizer $htmlSanitizer,
+        private readonly SettingContract $settingService,
     ) {}
 
     public function getShelfTitleList(array $data): array
@@ -144,6 +146,8 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
             'platform' => $this->dictionaryService->getDictionaryOptions('shelf_platform') ?? [],
             'credit_role' => $this->dictionaryService->getDictionaryOptions('shelf_credit_role') ?? [],
             'providers' => $this->providerRegistry->describe(),
+            // Page settings the pages read with the options (setting shelf_infinite_scroll).
+            'infinite_scroll' => filter_var($this->settingService->getSettingValueByKey('shelf_infinite_scroll', true), FILTER_VALIDATE_BOOL),
         ];
     }
 

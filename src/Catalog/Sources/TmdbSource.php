@@ -104,23 +104,20 @@ class TmdbSource implements FetchesTitleDetail, ProvidesDiscover, ProvidesPerson
 
     public function discoverTabs(): array
     {
-        return ['trending', 'year', 'country', 'anime_season'];
+        return ['trending', 'year', 'anime_season'];
     }
 
     public function discover(string $tab, array $params = [], int $page = 1): array
     {
         $cache = $this->cacheMinutes();
-        $region = (string) $this->settings->getSettingValueByKey('shelf_default_region', 'MY');
+        $origin = !empty($params['country']) ? ['with_origin_country' => $params['country']] : [];
 
         return match ($tab) {
             'trending' => $this->mapList($this->get('/trending/all/week', ['page' => $page], $cache)['results'] ?? []),
+            // By year, optionally of one origin country.
             'year' => [
-                ...$this->mapList($this->get('/discover/tv', ['first_air_date_year' => $params['year'] ?? now()->year, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'tv'),
-                ...$this->mapList($this->get('/discover/movie', ['primary_release_year' => $params['year'] ?? now()->year, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'movie'),
-            ],
-            'country' => [
-                ...$this->mapList($this->get('/discover/tv', ['with_origin_country' => $params['country'] ?? $region, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'tv'),
-                ...$this->mapList($this->get('/discover/movie', ['with_origin_country' => $params['country'] ?? $region, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'movie'),
+                ...$this->mapList($this->get('/discover/tv', ['first_air_date_year' => $params['year'] ?? now()->year, ...$origin, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'tv'),
+                ...$this->mapList($this->get('/discover/movie', ['primary_release_year' => $params['year'] ?? now()->year, ...$origin, 'sort_by' => 'popularity.desc', 'page' => $page], $cache)['results'] ?? [], 'movie'),
             ],
             'anime_season' => $this->mapList($this->get('/discover/tv', [
                 'with_genres' => self::GENRE_ANIMATION,

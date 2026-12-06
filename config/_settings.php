@@ -118,4 +118,13 @@ return [
         'name' => 'Release Reminders Schedule',
         'remark' => 'Cron expression for sending new-release reminders.',
     ],
+    [
+        'key' => 'shelf_infinite_scroll',
+        'value' => env('SHELF_INFINITE_SCROLL', true),
+        'type' => 'boolean',
+        'built_in' => 1,
+        'return_frontend' => 0,
+        'name' => 'Infinite Scroll',
+        'remark' => 'Discover and My Shelf load the next page when scrolled to the end; off shows a Load More button.',
+    ],
 ];

@@ -9,7 +9,7 @@ class GetShelfDiscoverListRequest extends BaseRequest
     public function baseRules(): array
     {
         return [
-            'tab' => ['required', 'in:trending,year,anime_season,country,library'],
+            'tab' => ['required', 'in:trending,year,anime_season,library'],
             'page' => ['nullable', 'integer', 'min:1', 'max:50'],
             'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'season' => ['nullable', 'in:winter,spring,summer,fall'],
