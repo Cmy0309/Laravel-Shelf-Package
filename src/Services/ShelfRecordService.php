@@ -65,10 +65,20 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
             'favorite' => filter_var($data['favorite'] ?? false, FILTER_VALIDATE_BOOL),
         ], $data['filters'] ?? [], $data['sorts'] ?? []);
 
-        $titles = $paginator->getCollection()->map(fn (ShelfUserTitle $record): ?ShelfTitle => $record->title)->filter()->values()->all();
+        $records = $paginator->getCollection()->filter(fn (ShelfUserTitle $record): bool => $record->title !== null)->values();
+        $cards = $this->cardBuilder->build($records->map(fn (ShelfUserTitle $record): ShelfTitle => $record->title)->all(), $this->userId());
+        // Titles in progress show their next episode, as the dashboard's Continue Watching does.
+        foreach ($records as $index => $record) {
+            $cards[$index]['next_unit'] = null;
+            if ($record->status !== ShelfUserTitleStatus::IN_PROGRESS->value || $record->currentRun === null) {
+                continue;
+            }
+            $next = $this->progressCalculator->evaluate($record->title, $record->currentRun)['next_unit_id'];
+            $cards[$index]['next_unit'] = $next === null ? null : $this->unitSummary($this->seasonRepository->findUnitById($next));
+        }
 
         return [
-            'titles' => $this->cardBuilder->build($titles, $this->userId()),
+            'titles' => $cards,
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];
