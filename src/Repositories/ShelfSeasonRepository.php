@@ -130,18 +130,39 @@ class ShelfSeasonRepository implements ShelfSeasonRepositoryInterface
         }
 
         $summary = [];
-        foreach (ShelfSeason::query()->whereIn('title_id', $titleIds)->get(['title_id', 'released_up_to', 'unit_count']) as $season) {
-            $row = $summary[$season->title_id] ?? ['released' => 0, 'total' => 0, 'known_total' => 0];
-            $row['released'] += (int) $season->released_up_to;
+        foreach (ShelfSeason::query()->whereIn('title_id', $titleIds)->get(['title_id', 'unit_count']) as $season) {
+            $row = $summary[$season->title_id] ?? ['total' => 0, 'known_total' => 0];
             $row['known_total'] = $row['known_total'] === null || $season->unit_count === null ? null : $row['known_total'] + (int) $season->unit_count;
             $summary[$season->title_id] = $row;
         }
         $counts = ShelfUnit::query()->whereIn('title_id', $titleIds)->where('counts_toward_progress', true)
             ->selectRaw('title_id, COUNT(*) as total')->groupBy('title_id')->pluck('total', 'title_id');
         foreach ($counts as $titleId => $total) {
-            $summary[$titleId] = [...($summary[$titleId] ?? ['released' => 0, 'known_total' => null]), 'total' => (int) $total];
+            $summary[$titleId] = [...($summary[$titleId] ?? ['known_total' => null]), 'total' => (int) $total];
         }
 
         return $summary;
+    }
+
+    public function getSeasonsOfTitles(array $titleIds): Collection
+    {
+        return $titleIds === [] ? new Collection : ShelfSeason::query()->whereIn('title_id', $titleIds)->get();
+    }
+
+    public function getUnitsOfTitles(array $titleIds): Collection
+    {
+        if ($titleIds === []) {
+            return new Collection;
+        }
+
+        return ShelfUnit::query()
+            ->join('shelf_seasons', 'shelf_seasons.id', '=', 'shelf_units.season_id')
+            ->whereIn('shelf_units.title_id', $titleIds)
+            ->orderBy('shelf_units.title_id')
+            ->orderBy('shelf_seasons.sort')
+            ->orderBy('shelf_seasons.season_no')
+            ->orderBy('shelf_units.sort')
+            ->select('shelf_units.*')
+            ->get();
     }
 }

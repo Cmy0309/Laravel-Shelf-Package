@@ -47,9 +47,22 @@ interface ShelfSeasonRepositoryInterface
     public function countReleasedUnits(ShelfSeason $season, Carbon $now): int;
 
     /**
-     * Per title: units released so far (sum of released_up_to) and units that count toward progress.
+     * Per title: units that count toward progress, and the announced unit total when every season has one.
      *
-     * @return array<int, array{released: int, total: int, known_total: ?int}>
+     * @param  list<int>  $titleIds
+     * @return array<int, array{total: int, known_total: ?int}>
      */
     public function getReleaseSummary(array $titleIds): array;
+
+    /**
+     * @param  list<int>  $titleIds
+     * @return Collection<int, ShelfSeason>
+     */
+    public function getSeasonsOfTitles(array $titleIds): Collection;
+
+    /**
+     * @param  list<int>  $titleIds
+     * @return Collection<int, ShelfUnit> units of the titles, each title's units in grid order (season sort, unit sort)
+     */
+    public function getUnitsOfTitles(array $titleIds): Collection;
 }
