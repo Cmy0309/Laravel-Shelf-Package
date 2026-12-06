@@ -2,6 +2,7 @@
 
 namespace PluginPlatform\Shelf\Services\Internal;
 
+use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
@@ -32,12 +33,14 @@ final class ShelfTitleCardBuilder
         $ids = array_values(array_map(fn (ShelfTitle $title): int => (int) $title->id, $titles));
         $images = $this->imageService->getImageUrls('title', $ids, ['poster', 'backdrop', 'banner']);
         $summary = $this->seasonRepository->getReleaseSummary($ids);
-        $released = $this->releasedCounts($titles, $ids);
+        [$released, $releasedToday] = $this->releasedCounts($titles, $ids);
         $records = $userId === null ? collect() : $this->recordRepository->getUserTitlesForTitles($userId, $ids);
 
-        return array_map(function (ShelfTitle $title) use ($images, $summary, $released, $records): array {
+        return array_map(function (ShelfTitle $title) use ($images, $summary, $released, $releasedToday, $records): array {
             $release = $summary[$title->id] ?? ['total' => 0, 'known_total' => null];
             $record = $records->get($title->id);
+            $totalUnits = $title->total_units ?? $release['known_total'] ?? ($release['total'] ?: null);
+            $releasedUnits = $released[(int) $title->id] ?? 0;
 
             return [
                 'id' => $title->id,
@@ -49,8 +52,12 @@ final class ShelfTitleCardBuilder
                 'country' => $title->country,
                 'release_status' => $title->release_status,
                 'first_release_date' => $title->first_release_date?->format('Y-m-d'),
-                'total_units' => $title->total_units ?? $release['known_total'] ?? ($release['total'] ?: null),
-                'released_units' => $released[(int) $title->id] ?? 0,
+                'total_units' => $totalUnits,
+                'released_units' => $releasedUnits,
+                // Every episode is out: the title finished, or the released count reached the known total.
+                'release_complete' => $title->release_status === ShelfReleaseStatus::COMPLETED->value || ($totalUnits !== null && $releasedUnits >= (int) $totalUnits),
+                // Counted units whose release time falls today (only titles with per-episode dates have any).
+                'released_today' => $releasedToday[(int) $title->id] ?? 0,
                 'counted_units' => $release['total'],
                 'poster_url' => $images[$title->id]['poster'] ?? null,
                 'backdrop_url' => $images[$title->id]['backdrop'] ?? $images[$title->id]['banner'] ?? null,
@@ -72,22 +79,23 @@ final class ShelfTitleCardBuilder
      *
      * @param  list<ShelfTitle>  $titles
      * @param  list<int>  $ids
-     * @return array<int, int> title id => released units
+     * @return array{0: array<int, int>, 1: array<int, int>} title id => released units, and those released today
      */
     private function releasedCounts(array $titles, array $ids): array
     {
         $seasons = $this->seasonRepository->getSeasonsOfTitles($ids)->groupBy('title_id');
         $units = $this->seasonRepository->getUnitsOfTitles($ids)->groupBy('title_id');
         $counts = [];
+        $today = [];
         foreach ($titles as $title) {
             $titleUnits = $units->get($title->id) ?? collect();
             $released = $this->progressCalculator->releasedMap($title, $seasons->get($title->id) ?? collect(), $titleUnits);
-            $counts[(int) $title->id] = $titleUnits
-                ->filter(fn (ShelfUnit $unit): bool => (bool) $unit->counts_toward_progress && ($released[(int) $unit->id] ?? false))
-                ->count();
+            $releasedUnits = $titleUnits->filter(fn (ShelfUnit $unit): bool => (bool) $unit->counts_toward_progress && ($released[(int) $unit->id] ?? false));
+            $counts[(int) $title->id] = $releasedUnits->count();
+            $today[(int) $title->id] = $releasedUnits->filter(fn (ShelfUnit $unit): bool => $unit->release_at !== null && $unit->release_at->isToday())->count();
         }
 
-        return $counts;
+        return [$counts, $today];
     }
 
     private function record(ShelfUserTitle $record, int $countedUnits): array
