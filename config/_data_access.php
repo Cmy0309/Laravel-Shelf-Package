@@ -282,9 +282,148 @@ return [
                 ],
             ],
             'metadata' => [
-                'field_map' => [],
+                // The title's fields, filtered through the record's title relation.
+                'field_map' => [
+                    'title.name' => 'name',
+                    'title.type' => 'type',
+                    'title.country' => 'country',
+                    'title.release_status' => 'release_status',
+                    'title.year' => 'year',
+                    'title.first_release_date' => 'first_release_date',
+                ],
             ],
-            'fields' => [],
+            'fields' => [
+                'status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'rating' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'name' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'type' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'country' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'release_status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'year' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'first_release_date' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'created_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'updated_at' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.release_report' => [
             'model' => ShelfReleaseReport::class,

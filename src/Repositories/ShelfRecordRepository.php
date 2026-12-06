@@ -12,7 +12,7 @@ use PluginPlatform\Shelf\Models\ShelfUserTitle;
 
 class ShelfRecordRepository implements ShelfRecordRepositoryInterface
 {
-    public function getUserTitleList(int $userId, int $pageNumber, int $pageSize, array $criteria = []): LengthAwarePaginator
+    public function getUserTitleList(int $userId, int $pageNumber, int $pageSize, array $criteria = [], array $filters = [], array $sorts = []): LengthAwarePaginator
     {
         $query = ShelfUserTitle::query()
             ->with(['title', 'currentRun'])
@@ -33,6 +33,15 @@ class ShelfRecordRepository implements ShelfRecordRepositoryInterface
 
         if (($criteria['favorite'] ?? false) === true) {
             $query->where('is_favorite', true);
+        }
+
+        // The filter & sort panel: record fields, and title fields through the title relation (title.country).
+        if ($filters) {
+            $query->filter($filters);
+        }
+
+        if ($sorts) {
+            $query->sort($sorts);
         }
 
         return $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($pageSize, ['*'], 'page', $pageNumber);

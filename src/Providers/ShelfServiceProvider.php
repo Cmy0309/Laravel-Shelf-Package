@@ -3,6 +3,7 @@
 namespace PluginPlatform\Shelf\Providers;
 
 use Illuminate\Database\Eloquent\Relations\Relation;
+use PluginPlatform\Core\Mechanisms\Health\Services\HealthCheckRegistry;
 use PluginPlatform\Core\Providers\BaseServiceProvider;
 use PluginPlatform\Shelf\Catalog\ProviderHttpClient;
 use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
@@ -36,6 +37,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfTitleMergeRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapServiceInterface;
+use PluginPlatform\Shelf\Mechanisms\Health\ShelfProviderHealthCheck;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfImage;
@@ -128,6 +130,7 @@ class ShelfServiceProvider extends BaseServiceProvider
         }
         $this->app->tag(self::PROVIDERS, 'shelf.providers');
         $this->app->singleton(ShelfProviderRegistry::class, fn ($app): ShelfProviderRegistry => new ShelfProviderRegistry($app->tagged('shelf.providers')));
+        $this->app->tag([ShelfProviderHealthCheck::class], HealthCheckRegistry::TAG);
     }
 
     public function boot(): void

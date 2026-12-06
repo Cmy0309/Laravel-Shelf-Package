@@ -22,4 +22,9 @@ return [
     'provider_title_not_found' => 'Data source :provider has no such title.',
     'merge_same_title' => 'A title cannot be merged into itself.',
     'title_has_no_external_ids' => 'The title is not linked to any data source.',
+    'health_label_providers' => 'Shelf data sources',
+    'health_label_provider' => 'Shelf data source :provider',
+    'health_provider_ok' => ':provider answers.',
+    'health_provider_failed' => ':provider could not be reached or refused the key.',
+    'health_provider_not_configured' => ':provider has no key set, so it is not used.',
 ];

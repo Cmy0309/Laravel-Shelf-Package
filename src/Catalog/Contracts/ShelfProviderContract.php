@@ -27,4 +27,10 @@ interface ShelfProviderContract
 
     /** Link to the record on the provider's site. */
     public function externalUrl(ExternalRef $ref): ?string;
+
+    /**
+     * One small uncached request that proves the API answers with the configured key (for the health check).
+     * Throws ShelfException when it does not.
+     */
+    public function probe(): void;
 }

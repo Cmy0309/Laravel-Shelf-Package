@@ -16,6 +16,7 @@ Route::prefix('v1')->group(function () {
                 'data-access:shelf.record,list',
             ])->group(function () {
                 Route::get('getShelfRecordList', 'getShelfRecordList');
+                Route::get('getShelfRecordListMetadata', 'getShelfRecordListMetadata');
                 Route::get('getShelfHomeSummary', 'getShelfHomeSummary');
             });
 
@@ -57,6 +58,7 @@ Route::prefix('v1')->group(function () {
                 Route::get('getShelfDiscoverList', 'getShelfDiscoverList');
                 Route::get('searchShelfProviders', 'searchShelfProviders');
                 Route::get('getShelfProviderList', 'getShelfProviderList');
+                Route::post('previewShelfTitle', 'previewShelfTitle');
             });
 
             Route::get('getShelfCalendar', 'getShelfCalendar')

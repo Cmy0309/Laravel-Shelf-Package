@@ -81,8 +81,8 @@ final class ShelfTitleImporter
         return ['status' => 'imported', 'title' => $title, 'candidates' => [], 'data' => $data];
     }
 
-    /** @param list<ExternalRef> $refs */
-    private function findExisting(array $refs): ?ShelfTitle
+    /** @param list<ExternalRef> $refs the library title of any of the references, if one is stored */
+    public function findExisting(array $refs): ?ShelfTitle
     {
         $ids = $this->externalIdRepository->findTargetIds('title', array_map(fn (ExternalRef $ref): array => $ref->toArray(), $refs));
         foreach ($ids as $titleId) {
@@ -97,9 +97,9 @@ final class ShelfTitleImporter
 
     /**
      * @param  list<ExternalRef>  $refs
-     * @return array{0: ExternalRef, 1: TitleData}
+     * @return array{0: ExternalRef, 1: TitleData} the first reference whose provider answered, with its detail
      */
-    private function fetchMain(array $refs): array
+    public function fetchMain(array $refs): array
     {
         $lastError = null;
         foreach ($refs as $ref) {

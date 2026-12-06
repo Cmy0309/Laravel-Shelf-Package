@@ -11,7 +11,7 @@ use PluginPlatform\Shelf\Models\ShelfUserTitle;
 interface ShelfRecordRepositoryInterface
 {
     /** @return LengthAwarePaginator<int, ShelfUserTitle> */
-    public function getUserTitleList(int $userId, int $pageNumber, int $pageSize, array $criteria = []): LengthAwarePaginator;
+    public function getUserTitleList(int $userId, int $pageNumber, int $pageSize, array $criteria = [], array $filters = [], array $sorts = []): LengthAwarePaginator;
 
     /** @return array<string, int> user title count per status */
     public function countUserTitlesByStatus(int $userId): array;

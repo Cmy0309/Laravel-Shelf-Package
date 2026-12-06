@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
+use PluginPlatform\Shelf\Catalog\Data\TitleData;
+use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImportServiceInterface;
@@ -26,8 +28,64 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
         private readonly ShelfRecordWriter $recordWriter,
         private readonly ShelfTitleRepositoryInterface $titleRepository,
         private readonly ShelfTitleCardBuilder $cardBuilder,
+        private readonly ShelfProviderRegistry $providerRegistry,
         private readonly DataAccessManager $dataAccessManager,
     ) {}
+
+    public function previewShelfTitle(array $data): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        $refs = array_map(fn (array $ref): ExternalRef => ExternalRef::fromArray($ref), $data['refs']);
+        $existing = $this->importer->findExisting($refs);
+        if ($existing !== null) {
+            return ['title_id' => $existing->id];
+        }
+
+        [$ref, $title] = $this->importer->fetchMain($refs);
+
+        return ['title_id' => null, 'preview' => $this->present($ref, $title)];
+    }
+
+    /** The provider's detail as the preview dialog shows it: no ids of ours, image paths made absolute. */
+    private function present(ExternalRef $ref, TitleData $title): array
+    {
+        $provider = $this->providerRegistry->get($ref->provider);
+        $image = fn (string $kind): ?string => ($found = $title->image($kind)) !== null ? $provider->imageUrl($found->path, $kind) : null;
+
+        return [
+            'provider' => $ref->provider,
+            'provider_label' => $provider->label(),
+            'attribution' => $provider->attribution(),
+            'external_url' => $ref->url ?? $provider->externalUrl($ref),
+            'name' => $title->name,
+            'original_name' => $title->originalName,
+            'type' => $title->type,
+            'year' => $title->year,
+            'country' => $title->country,
+            'release_status' => $title->releaseStatus,
+            'first_release_date' => $title->firstReleaseDate,
+            'total_units' => $title->totalUnits,
+            'length_value' => $title->lengthValue,
+            'length_unit' => $title->lengthUnit,
+            'summary' => $title->summary,
+            'genres' => array_values(array_map(fn (array $genre): string => (string) ($genre['label'] ?? $genre['value'] ?? ''), $title->genres)),
+            'poster_url' => $image('poster'),
+            'backdrop_url' => $image('backdrop') ?? $image('banner'),
+            'seasons' => array_map(fn ($season): array => [
+                'season_no' => $season->seasonNo,
+                'name' => $season->name,
+                'unit_count' => $season->unitCount ?? count($season->units),
+                'first_release_date' => $season->firstReleaseDate,
+            ], $title->seasons),
+            'credits' => array_map(fn ($credit): array => [
+                'name' => $credit->person->name,
+                'role' => $credit->role,
+                'character_name' => $credit->characterName,
+                'image_url' => $credit->person->image !== null ? $provider->imageUrl($credit->person->image->path, 'avatar') : null,
+            ], array_slice($title->credits, 0, 15)),
+        ];
+    }
 
     public function importShelfTitle(array $data): array
     {
