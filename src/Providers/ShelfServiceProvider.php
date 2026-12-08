@@ -2,15 +2,12 @@
 
 namespace PluginPlatform\Shelf\Providers;
 
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use PluginPlatform\Core\Mechanisms\Health\Services\HealthCheckRegistry;
 use PluginPlatform\Core\Providers\BaseServiceProvider;
-use PluginPlatform\Shelf\Catalog\ProviderHttpClient;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
-use PluginPlatform\Shelf\Catalog\Sources\AniListSource;
-use PluginPlatform\Shelf\Catalog\Sources\BangumiSource;
-use PluginPlatform\Shelf\Catalog\Sources\TmdbSource;
-use PluginPlatform\Shelf\Catalog\Sources\TvmazeSource;
 use PluginPlatform\Shelf\Console\AdvanceShelfReleasesCommand;
 use PluginPlatform\Shelf\Console\SendShelfReleaseRemindersCommand;
 use PluginPlatform\Shelf\Console\SyncOngoingShelfTitlesCommand;
@@ -37,6 +34,11 @@ use PluginPlatform\Shelf\Interfaces\ShelfTitleMergeRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapServiceInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Mechanisms\Catalog\Sources\AniListSource;
+use PluginPlatform\Shelf\Mechanisms\Catalog\Sources\BangumiSource;
+use PluginPlatform\Shelf\Mechanisms\Catalog\Sources\TmdbSource;
+use PluginPlatform\Shelf\Mechanisms\Catalog\Sources\TvmazeSource;
 use PluginPlatform\Shelf\Mechanisms\Health\ShelfProviderHealthCheck;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
@@ -64,6 +66,7 @@ use PluginPlatform\Shelf\Repositories\ShelfSyncRunRepository;
 use PluginPlatform\Shelf\Repositories\ShelfTitleMergeRepository;
 use PluginPlatform\Shelf\Repositories\ShelfTitleRepository;
 use PluginPlatform\Shelf\Repositories\ShelfValueMapRepository;
+use PluginPlatform\Shelf\Services\Internal\ProviderHttpClient;
 use PluginPlatform\Shelf\Services\ShelfCalendarService;
 use PluginPlatform\Shelf\Services\ShelfDiscoverService;
 use PluginPlatform\Shelf\Services\ShelfImageService;
@@ -136,6 +139,9 @@ class ShelfServiceProvider extends BaseServiceProvider
     public function boot(): void
     {
         parent::boot();
+
+        // Signed image links (routes/public.php): a poster wall loads many images at once.
+        RateLimiter::for('shelf-images', fn (Request $request): Limit => Limit::perMinute(1200)->by((string) $request->ip()));
 
         Relation::morphMap([
             'shelf_credit' => ShelfCredit::class,

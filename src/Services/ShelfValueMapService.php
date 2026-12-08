@@ -33,9 +33,9 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $paginator = $this->valueMapRepository->getValueMapList(
-            (int) ($data['pageNumber'] ?? 1),
-            (int) ($data['pageSize'] ?? 20),
+        $paginator = $this->valueMapRepository->getShelfValueMapList(
+            $data['pageNumber'] ?? 1,
+            $data['pageSize'] ?? 10,
             $data['filters'] ?? [],
             $data['sorts'] ?? [],
         );
@@ -52,6 +52,7 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
                 'hit_count' => $map->hit_count,
                 'last_seen_at' => $map->last_seen_at,
                 'updated_at' => $map->updated_at,
+                'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($map),
             ]))->values()->all(),
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
@@ -62,18 +63,18 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('filters.shelf_value_map_list', $this->buildFilterSortList('filters')),
-        );
+        $filters = DataPipelineService::process('filters.shelf_value_map_list', $this->buildShelfValueMapFilterSortList('filters'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($filters);
     }
 
     public function getShelfValueMapSortableList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('sorts.shelf_value_map_list', $this->buildFilterSortList('sorts')),
-        );
+        $sorts = DataPipelineService::process('sorts.shelf_value_map_list', $this->buildShelfValueMapFilterSortList('sorts'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($sorts);
     }
 
     public function getShelfValueMapFrontendConfig(): array
@@ -87,15 +88,16 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $options = [];
-        foreach (ShelfValueMapper::DICTIONARIES as $kind => $dictionary) {
-            $options[$kind] = $this->dictionaryService->getDictionaryOptions($dictionary) ?? [];
-        }
-
         return [
             'kind' => $this->enumParserService->getEnumDictList(ShelfValueMapKind::class)['value'],
             'status' => $this->enumParserService->getEnumDictList(ShelfValueMapStatus::class)['value'],
-            'dictionary' => $options,
+            // The dictionary each kind maps to (ShelfValueMapper::DICTIONARIES), keyed by kind.
+            'genre' => $this->dictionaryService->getDictionaryOptions('shelf_genre'),
+            'country' => $this->dictionaryService->getDictionaryOptions('shelf_country'),
+            'language' => $this->dictionaryService->getDictionaryOptions('shelf_language'),
+            'credit_role' => $this->dictionaryService->getDictionaryOptions('shelf_credit_role'),
+            'platform' => $this->dictionaryService->getDictionaryOptions('shelf_platform'),
+            'type' => $this->dictionaryService->getDictionaryOptions('shelf_title_type'),
         ];
     }
 
@@ -120,7 +122,7 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
         return $this->valueMapRepository->update($map, ['status' => $status, 'dictionary_value' => $value]);
     }
 
-    private function buildFilterSortList(string $type): array
+    private function buildShelfValueMapFilterSortList(string $type): array
     {
         $baseList = [
             ['label' => __('shelf::filter_sort.provider'), 'value' => 'provider', 'type' => 'text', 'show_in' => ['filters', 'sorts']],

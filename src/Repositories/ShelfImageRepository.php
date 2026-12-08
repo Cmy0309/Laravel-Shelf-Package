@@ -87,6 +87,6 @@ class ShelfImageRepository implements ShelfImageRepositoryInterface
     public function moveImages(string $targetType, int $fromId, int $toId): void
     {
         ShelfImage::query()->where('target_type', $targetType)->where('target_id', $fromId)
-            ->update(['target_id' => $toId, 'is_primary' => false]);
+            ->update(['target_id' => $toId, $targetType.'_id' => $toId, 'is_primary' => false]);
     }
 }

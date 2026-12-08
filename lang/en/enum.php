@@ -1,6 +1,7 @@
 <?php
 
 use PluginPlatform\Shelf\Enums\ShelfCategory;
+use PluginPlatform\Shelf\Enums\ShelfFavoriteState;
 use PluginPlatform\Shelf\Enums\ShelfImageKind;
 use PluginPlatform\Shelf\Enums\ShelfImageSource;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
@@ -9,6 +10,8 @@ use PluginPlatform\Shelf\Enums\ShelfReportStatus;
 use PluginPlatform\Shelf\Enums\ShelfRunStatus;
 use PluginPlatform\Shelf\Enums\ShelfSyncStatus;
 use PluginPlatform\Shelf\Enums\ShelfTargetType;
+use PluginPlatform\Shelf\Enums\ShelfUnitKind;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Enums\ShelfValueMapKind;
 use PluginPlatform\Shelf\Enums\ShelfValueMapStatus;
@@ -61,6 +64,13 @@ return [
             ShelfReleaseStatus::CANCELLED->value => 'Cancelled',
         ],
     ],
+    'shelf_favorite_state' => [
+        'dict_name' => 'Shelf Favourite State',
+        'value' => [
+            ShelfFavoriteState::FAVORITE->value => 'Favourite',
+            ShelfFavoriteState::NOT_FAVORITE->value => 'Not Favourite',
+        ],
+    ],
     'shelf_report_status' => [
         'dict_name' => 'Shelf Report Status',
         'value' => [
@@ -92,6 +102,25 @@ return [
             ShelfTargetType::SEASON->value => 'Season',
             ShelfTargetType::UNIT->value => 'Unit',
             ShelfTargetType::PERSON->value => 'Person',
+        ],
+    ],
+    'shelf_unit_kind' => [
+        'dict_name' => 'Shelf Unit Kind',
+        'value' => [
+            ShelfUnitKind::EPISODE->value => 'Episode',
+            ShelfUnitKind::ISSUE->value => 'Issue',
+            ShelfUnitKind::CHAPTER->value => 'Chapter',
+            ShelfUnitKind::TRACK->value => 'Track',
+        ],
+    ],
+    'shelf_unit_variant' => [
+        'dict_name' => 'Shelf Unit Variant',
+        'value' => [
+            ShelfUnitVariant::REGULAR->value => 'Regular',
+            ShelfUnitVariant::SPECIAL->value => 'Special',
+            ShelfUnitVariant::EXTRA->value => 'Extra',
+            ShelfUnitVariant::OVA->value => 'OVA',
+            ShelfUnitVariant::RECAP->value => 'Recap',
         ],
     ],
     'shelf_user_title_status' => [

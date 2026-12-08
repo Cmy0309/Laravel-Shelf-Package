@@ -11,9 +11,8 @@ use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\Contracts\ShelfTitleDetailSourceContract;
 use PluginPlatform\Shelf\Events\Shelf\MergeShelfTitlesEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
@@ -26,6 +25,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfSyncRunRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleMergeRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfSyncRun;
 use PluginPlatform\Shelf\Models\ShelfTitle;
@@ -73,7 +73,7 @@ class ShelfSyncServiceTest extends BaseTestCase
         $this->dataAccessManager->method('filterCurrentInput')->willReturnArgument(1);
 
         // The only provider fails, so a sync records the error without merging anything (and without a network call).
-        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, FetchesTitleDetail::class]);
+        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ShelfTitleDetailSourceContract::class]);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('isConfigured')->willReturn(true);
         $provider->method('fetchTitle')->willThrowException(new RuntimeException('provider down'));

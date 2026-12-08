@@ -12,39 +12,21 @@ use PluginPlatform\Shelf\Models\ShelfUserTitle;
 
 class ShelfRecordRepository implements ShelfRecordRepositoryInterface
 {
-    public function getUserTitleList(int $userId, int $pageNumber, int $pageSize, array $criteria = [], array $filters = [], array $sorts = []): LengthAwarePaginator
+    public function getShelfRecordList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
-        $query = ShelfUserTitle::query()
-            ->with(['title', 'currentRun'])
-            ->where('user_id', $userId)
-            ->whereHas('title', function (Builder $title) use ($criteria): void {
-                if (filled($criteria['type'] ?? null)) {
-                    $title->where('type', $criteria['type']);
-                }
-                if (filled($criteria['keyword'] ?? null)) {
-                    $like = '%'.str_replace(['%', '_'], ['\%', '\_'], trim((string) $criteria['keyword'])).'%';
-                    $title->where(fn (Builder $inner) => $inner->where('name', 'like', $like)->orWhere('original_name', 'like', $like));
-                }
-            });
+        $query = ShelfUserTitle::query();
 
-        if (filled($criteria['status'] ?? null)) {
-            $query->where('status', $criteria['status']);
-        }
-
-        if (($criteria['favorite'] ?? false) === true) {
-            $query->where('is_favorite', true);
-        }
-
-        // The filter & sort panel: record fields, and title fields through the title relation (title.country).
         if ($filters) {
             $query->filter($filters);
         }
 
         if ($sorts) {
             $query->sort($sorts);
+        } else {
+            $query->orderBy('id', 'asc');
         }
 
-        return $query->orderByDesc('updated_at')->orderByDesc('id')->paginate($pageSize, ['*'], 'page', $pageNumber);
+        return $query->paginate($pageSize, ['*'], 'page', $pageNumber);
     }
 
     public function countUserTitlesByStatus(int $userId): array

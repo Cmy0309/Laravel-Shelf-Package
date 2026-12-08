@@ -5,14 +5,14 @@ namespace PluginPlatform\Shelf\Services;
 use Illuminate\Http\UploadedFile;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Services\BaseService;
-use PluginPlatform\Shelf\Catalog\Contracts\ProvidesPersonCredits;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfPersonCreditsSourceContract;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfPersonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfPersonServiceInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfPerson;
@@ -107,7 +107,7 @@ class ShelfPersonService extends BaseService implements ShelfPersonServiceInterf
                 continue;
             }
             $provider = $this->providerRegistry->get($externalId->provider);
-            if (!$provider instanceof ProvidesPersonCredits || !$provider->isConfigured()) {
+            if (!$provider instanceof ShelfPersonCreditsSourceContract || !$provider->isConfigured()) {
                 continue;
             }
             try {

@@ -11,10 +11,8 @@ use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
-use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
 use PluginPlatform\Shelf\Events\Shelf\CreateShelfTitleEvent;
 use PluginPlatform\Shelf\Events\Shelf\DeleteShelfTitleEvent;
 use PluginPlatform\Shelf\Events\Shelf\EditShelfTitleEvent;
@@ -23,6 +21,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfImage;
@@ -66,10 +65,12 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
         $enumParserService->method('getEnumDictList')->willReturn(['value' => [['label' => 'Video', 'value' => 'video']]]);
         $dictionaryService = $this->createStub(DictionaryContract::class);
         $dictionaryService->method('getDictionaryOptions')->willReturnCallback(
-            fn (string $key, array $context = []): ?array => $key === 'shelf_genre' ? [['label' => 'Drama', 'value' => 'drama']] : null,
+            fn (string $key, array $context = []): ?array => match ($key) {
+                'shelf_genre' => [['label' => 'Drama', 'value' => 'drama']],
+                'shelf_title_type' => [['label' => 'Anime', 'value' => 'anime', 'conditions' => ['category' => 'video']]],
+                default => null,
+            },
         );
-        $settings = $this->createStub(SettingContract::class);
-        $settings->method('getSettingValueByKey')->willReturnCallback(fn (string $key, mixed $default = null): mixed => $key === 'shelf_infinite_scroll' ? '0' : $default);
         $provider = $this->createStub(ShelfProviderContract::class);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('label')->willReturn('TMDB');
@@ -96,7 +97,6 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
             $enumParserService,
             $dictionaryService,
             new HtmlSanitizer,
-            $settings,
         );
     }
 
@@ -107,10 +107,10 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
         $this->imageService->method('getImageUrls')->willReturn([]);
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
         $this->dataAccessManager->method('resolveCurrentRowAbilities')->with($title)->willReturn(['can_edit' => true]);
-        $this->titleRepository->expects($this->once())->method('getTitleList')->with(1, 20, [], [], 'fri')
-            ->willReturn(new LengthAwarePaginator([$title], 1, 20, 1));
+        $this->titleRepository->expects($this->once())->method('getShelfTitleList')->with(1, 10, ['name' => 'fri'], [])
+            ->willReturn(new LengthAwarePaginator([$title], 1, 10, 1));
 
-        $result = $this->service->getShelfTitleList(['keyword' => 'fri']);
+        $result = $this->service->getShelfTitleList(['filters' => ['name' => 'fri']]);
 
         $this->assertSame(1, $result['total']);
         $this->assertSame('Frieren', $result['titles'][0]['name']);
@@ -123,9 +123,16 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $this->assertSame(
-            ['name', 'type', 'release_status', 'country', 'year', 'primary_provider', 'first_release_date', 'updated_at'],
+            ['name', 'original_name', 'type', 'release_status', 'country', 'year', 'primary_provider', 'first_release_date', 'updated_at'],
             array_column($this->service->getShelfTitleFilterableList(), 'value'),
         );
+    }
+
+    public function test_get_shelf_title_filterable_list_searches_the_names(): void
+    {
+        $search = array_column(array_filter($this->service->getShelfTitleFilterableList(), fn (array $filter): bool => $filter['search'] ?? false), 'value');
+
+        $this->assertSame(['name', 'original_name'], $search);
     }
 
     public function test_get_shelf_title_sortable_list_has_the_sort_columns(): void
@@ -152,17 +159,21 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
         $this->assertSame([], $this->service->getShelfTitleFrontendConfig());
     }
 
-    public function test_get_shelf_title_options_lists_enums_dictionaries_and_providers(): void
+    public function test_get_shelf_title_options_lists_enums_and_dictionaries(): void
     {
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $result = $this->service->getShelfTitleOptions();
 
+        $this->assertSame(
+            ['category', 'release_status', 'user_title_status', 'run_status', 'measure_unit', 'image_kind', 'type', 'unit_kind', 'unit_variant', 'genre', 'country', 'language', 'platform', 'credit_role'],
+            array_keys($result),
+        );
         $this->assertSame([['label' => 'Drama', 'value' => 'drama']], $result['genre']);
-        $this->assertSame([], $result['country'], 'a missing dictionary gives no options');
-        $this->assertSame(['video'], array_keys($result['type']));
-        $this->assertSame('tmdb', $result['providers'][0]['name']);
-        $this->assertFalse($result['infinite_scroll']);
+        $this->assertNull($result['country'], 'a missing dictionary passes through as null');
+        $this->assertSame([['label' => 'Anime', 'value' => 'anime', 'conditions' => ['category' => 'video']]], $result['type']);
+        $this->assertSame([['label' => 'Video', 'value' => 'video']], $result['unit_kind']);
+        $this->assertSame([['label' => 'Video', 'value' => 'video']], $result['unit_variant']);
     }
 
     public function test_get_shelf_title_by_id_returns_the_detail_page(): void

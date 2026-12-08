@@ -8,7 +8,7 @@ use PluginPlatform\Shelf\Models\ShelfSyncRun;
 interface ShelfSyncRunRepositoryInterface
 {
     /** @return LengthAwarePaginator<int, ShelfSyncRun> */
-    public function getSyncRunList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
+    public function getShelfSyncRunList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
 
     public function findById(int|string $id): ?ShelfSyncRun;
 

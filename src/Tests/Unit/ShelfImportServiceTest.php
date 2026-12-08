@@ -10,12 +10,11 @@ use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\ImageData;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\Contracts\ShelfTitleDetailSourceContract;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\ImageData;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
@@ -25,6 +24,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
 use PluginPlatform\Shelf\Jobs\CacheShelfImagesJob;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use PluginPlatform\Shelf\Models\ShelfUserTitle;
@@ -63,7 +63,7 @@ class ShelfImportServiceTest extends BaseTestCase
         $this->dataAccessManager = $this->createMock(DataAccessManager::class);
 
         // A provider answering from memory: no network call.
-        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, FetchesTitleDetail::class]);
+        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ShelfTitleDetailSourceContract::class]);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('label')->willReturn('TMDB');
         $provider->method('isConfigured')->willReturn(true);

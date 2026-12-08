@@ -4,18 +4,21 @@ namespace PluginPlatform\Shelf\Tests\Unit;
 
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use PHPUnit\Framework\MockObject\MockObject;
 use PluginPlatform\Core\Mechanisms\FileStorage\Contracts\UploadFileServiceContract;
 use PluginPlatform\Core\Mechanisms\FileStorage\Models\Media;
 use PluginPlatform\Core\Mechanisms\FileStorage\Services\StorageService;
+use PluginPlatform\Core\Mechanisms\Secrets\Contracts\SecretConfigContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\Data\ImageData;
-use PluginPlatform\Shelf\Catalog\ProviderHttpClient;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\DTO\ImageData;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfImage;
+use PluginPlatform\Shelf\Services\Internal\ProviderHttpClient;
 use PluginPlatform\Shelf\Services\ShelfImageService;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -27,8 +30,6 @@ class ShelfImageServiceTest extends BaseTestCase
 
     private StorageService&MockObject $storageService;
 
-    private ProviderHttpClient&MockObject $httpClient;
-
     private ShelfImageService $service;
 
     protected function setUp(): void
@@ -38,7 +39,6 @@ class ShelfImageServiceTest extends BaseTestCase
         $this->imageRepository = $this->createMock(ShelfImageRepositoryInterface::class);
         $this->uploadFileService = $this->createMock(UploadFileServiceContract::class);
         $this->storageService = $this->createMock(StorageService::class);
-        $this->httpClient = $this->createMock(ProviderHttpClient::class);
         $provider = $this->createStub(ShelfProviderContract::class);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('imageUrl')->willReturnCallback(fn (string $path, string $kind): string => 'https://image.tmdb.org/t/p/w500'.$path);
@@ -48,7 +48,8 @@ class ShelfImageServiceTest extends BaseTestCase
             new ShelfProviderRegistry([$provider]),
             $this->uploadFileService,
             $this->storageService,
-            $this->httpClient,
+            // ProviderHttpClient is final: a real instance, with its downloads answered by Http::fake().
+            new ProviderHttpClient($this->createStub(SecretConfigContract::class)),
         );
     }
 
@@ -87,11 +88,24 @@ class ShelfImageServiceTest extends BaseTestCase
             ->with($file, ['is_protected' => true, 'mediable_id' => 9, 'mediable_type' => 'shelf_title'])
             ->willReturn((new Media)->forceFill(['id' => 31]));
         $this->imageRepository->expects($this->once())->method('create')
-            ->with($this->callback(fn (array $data): bool => $data['source'] === 'uploaded' && $data['media_id'] === 31 && $data['is_primary'] === true))
+            ->with($this->callback(fn (array $data): bool => $data['source'] === 'uploaded' && $data['media_id'] === 31 && $data['is_primary'] === true
+                && $data['title_id'] === 9 && $data['person_id'] === null))
             ->willReturn($created);
         $this->imageRepository->expects($this->once())->method('clearPrimary')->with('title', 9, 'poster', 5);
 
         $this->assertSame($created, $this->service->uploadImage('title', 9, 'poster', $file));
+    }
+
+    public function test_upload_image_of_a_person_links_the_person_as_owner(): void
+    {
+        $file = UploadedFile::fake()->image('avatar.jpg');
+        $created = $this->image(['id' => 5, 'kind' => 'avatar', 'source' => 'uploaded', 'media_id' => 32]);
+        $this->uploadFileService->method('upload')->willReturn((new Media)->forceFill(['id' => 32]));
+        $this->imageRepository->expects($this->once())->method('create')
+            ->with($this->callback(fn (array $data): bool => $data['person_id'] === 4 && $data['title_id'] === null && $data['media_id'] === 32))
+            ->willReturn($created);
+
+        $this->assertSame($created, $this->service->uploadImage('person', 4, 'avatar', $file));
     }
 
     public function test_attach_provider_image_creates_a_missing_image_and_makes_it_primary(): void
@@ -99,7 +113,8 @@ class ShelfImageServiceTest extends BaseTestCase
         $created = $this->image(['id' => 6, 'kind' => 'poster', 'source' => 'provider', 'is_primary' => false]);
         $this->imageRepository->method('findProviderImage')->with('title', 9, 'poster', 'tmdb', '/a.jpg')->willReturn(null);
         $this->imageRepository->expects($this->once())->method('create')
-            ->with($this->callback(fn (array $data): bool => $data['provider'] === 'tmdb' && $data['provider_path'] === '/a.jpg' && $data['source'] === 'provider'))
+            ->with($this->callback(fn (array $data): bool => $data['provider'] === 'tmdb' && $data['provider_path'] === '/a.jpg' && $data['source'] === 'provider'
+                && $data['title_id'] === 9 && $data['person_id'] === null))
             ->willReturn($created);
         $this->imageRepository->expects($this->once())->method('clearPrimary')->with('title', 9, 'poster', 6);
         $this->imageRepository->expects($this->once())->method('update')->with($created, ['is_primary' => true])->willReturn(true);
@@ -122,7 +137,11 @@ class ShelfImageServiceTest extends BaseTestCase
         $image = $this->image(['id' => 7, 'target_id' => 9, 'kind' => 'poster', 'source' => 'provider', 'provider' => 'tmdb', 'provider_path' => '/a.png']);
         $failed = $this->image(['id' => 8, 'target_id' => 9, 'kind' => 'backdrop', 'source' => 'provider', 'provider' => 'tmdb', 'provider_path' => '/b.jpg']);
         $this->imageRepository->method('getUncachedProviderImages')->with('title', [9])->willReturn(new Collection([$image, $failed]));
-        $this->httpClient->method('download')->willReturnCallback(fn (string $url): ?string => str_ends_with($url, '/a.png') ? 'png-bytes' : null);
+        Sleep::fake();
+        Http::fake([
+            'https://image.tmdb.org/t/p/w500/a.png' => Http::response('png-bytes'),
+            '*' => Http::response('', 404),
+        ]);
         $this->uploadFileService->expects($this->once())->method('upload')
             ->with(
                 $this->callback(fn (UploadedFile $file): bool => $file->getClientOriginalName() === 'poster-9.png'),

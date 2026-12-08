@@ -9,7 +9,14 @@ use PluginPlatform\Shelf\Models\ShelfTitle;
 interface ShelfTitleRepositoryInterface
 {
     /** @return LengthAwarePaginator<int, ShelfTitle> */
-    public function getTitleList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = [], ?string $keyword = null): LengthAwarePaginator;
+    public function getShelfTitleList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
+
+    /**
+     * Library titles for Discover: newest first, optionally matching a name or alias.
+     *
+     * @return LengthAwarePaginator<int, ShelfTitle>
+     */
+    public function searchLibraryTitles(int $pageNumber, int $pageSize, ?string $keyword = null): LengthAwarePaginator;
 
     public function findById(int|string $id): ?ShelfTitle;
 

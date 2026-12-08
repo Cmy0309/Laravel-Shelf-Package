@@ -108,17 +108,21 @@ class ShelfRecordServiceTest extends BaseTestCase
         $orphan = $this->record('interested');
         $orphan->setRelation('title', null);
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
-        $this->recordRepository->expects($this->once())->method('getUserTitleList')
-            ->with(7, 1, 30, ['status' => 'in_progress', 'type' => null, 'keyword' => null, 'favorite' => true], [], [])
-            ->willReturn(new LengthAwarePaginator([$record, $orphan], 2, 30, 1));
+        $this->dataAccessManager->method('projectCurrentOutput')->willReturnArgument(0);
+        $this->dataAccessManager->expects($this->once())->method('resolveCurrentRowAbilities')->with($record)->willReturn(['can_edit' => true]);
+        $this->recordRepository->expects($this->once())->method('getShelfRecordList')
+            ->with(1, 10, ['status' => 'in_progress', 'is_favorite' => 1], [])
+            ->willReturn(new LengthAwarePaginator([$record, $orphan], 2, 10, 1));
         $this->stubUnits([$this->unit(51), $this->unit(52)], [51]);
         $this->seasonRepository->method('findUnitById')->with(52)->willReturn($this->unit(52));
 
-        $result = $this->service->getShelfRecordList(['status' => 'in_progress', 'favorite' => 'true']);
+        $result = $this->service->getShelfRecordList(['filters' => ['status' => 'in_progress', 'is_favorite' => 1]]);
 
         $this->assertSame(2, $result['total']);
         $this->assertCount(1, $result['titles'], 'a record whose title is gone is skipped');
+        $this->assertSame(9, $result['titles'][0]['id']);
         $this->assertSame(52, $result['titles'][0]['next_unit']['id']);
+        $this->assertSame(['can_edit' => true], $result['titles'][0]['abilities']);
     }
 
     public function test_get_shelf_record_filterable_list_has_the_filter_columns(): void
@@ -126,9 +130,24 @@ class ShelfRecordServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $this->assertSame(
-            ['status', 'rating', 'title.name', 'title.type', 'title.country', 'title.release_status', 'title.year', 'title.first_release_date', 'created_at', 'updated_at'],
+            ['status', 'rating', 'title.name', 'title.original_name', 'is_favorite', 'title.type', 'title.country', 'title.release_status', 'title.year', 'title.first_release_date', 'created_at', 'updated_at'],
             array_column($this->service->getShelfRecordFilterableList(), 'value'),
         );
+    }
+
+    public function test_get_shelf_record_filterable_list_searches_the_title_names(): void
+    {
+        $search = array_column(array_filter($this->service->getShelfRecordFilterableList(), fn (array $filter): bool => $filter['search'] ?? false), 'value');
+
+        $this->assertSame(['title.name', 'title.original_name'], $search);
+    }
+
+    public function test_get_shelf_record_frontend_config_uses_no_row(): void
+    {
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->dataAccessManager->expects($this->once())->method('resolveCurrentFrontendConfig')->with(null)->willReturn(['fields' => []]);
+
+        $this->assertSame(['fields' => []], $this->service->getShelfRecordFrontendConfig());
     }
 
     public function test_get_shelf_record_sortable_list_has_the_sort_columns(): void
@@ -157,6 +176,7 @@ class ShelfRecordServiceTest extends BaseTestCase
         $this->assertSame(51, $result['updates'][0]['id']);
         $this->assertTrue($result['updates'][0]['released']);
         $this->assertSame(9, $result['updates'][0]['title']['id']);
+        $this->assertTrue($result['infinite_scroll'], 'infinite scroll defaults to on');
     }
 
     public function test_save_shelf_user_title_drops_the_current_run_with_the_title(): void

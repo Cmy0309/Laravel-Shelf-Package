@@ -9,9 +9,9 @@ use PluginPlatform\Shelf\Models\ShelfReleaseReport;
 
 class ShelfReleaseReportRepository implements ShelfReleaseReportRepositoryInterface
 {
-    public function getReleaseReportList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
+    public function getShelfReleaseReportList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
-        $query = ShelfReleaseReport::query()->with('season.title');
+        $query = ShelfReleaseReport::query();
 
         if ($filters) {
             $query->filter($filters);
@@ -20,7 +20,7 @@ class ShelfReleaseReportRepository implements ShelfReleaseReportRepositoryInterf
         if ($sorts) {
             $query->sort($sorts);
         } else {
-            $query->orderByDesc('id');
+            $query->orderBy('id', 'asc');
         }
 
         return $query->paginate($pageSize, ['*'], 'page', $pageNumber);

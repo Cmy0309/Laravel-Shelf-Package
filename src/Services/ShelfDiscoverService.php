@@ -5,11 +5,11 @@ namespace PluginPlatform\Shelf\Services;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Services\BaseService;
-use PluginPlatform\Shelf\Catalog\Contracts\ProvidesDiscover;
-use PluginPlatform\Shelf\Catalog\Contracts\SearchesTitles;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfDiscoverSourceContract;
+use PluginPlatform\Shelf\Contracts\ShelfTitleSearchSourceContract;
 use PluginPlatform\Shelf\Interfaces\ShelfDiscoverServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Services\Internal\ShelfDiscoverAggregator;
 use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;
 use PluginPlatform\Shelf\Services\Internal\ShelfTitleMerger;
@@ -32,6 +32,9 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
         private readonly DataAccessManager $dataAccessManager,
     ) {}
 
+    /**
+     * @standard-exception list.filterSort: the cards come live from the catalogue providers by tab and page (infinite scroll), not from a table with a filter / sort drawer
+     */
     public function getShelfDiscoverList(array $data): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
@@ -41,13 +44,13 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
         $userId = $this->userId();
 
         if ($tab === 'library') {
-            $filters = [];
-            $paginator = $this->titleRepository->getTitleList($page, 30, $filters, [], null);
+            $paginator = $this->titleRepository->searchLibraryTitles($page, 30);
 
             return [
                 'items' => array_map(fn (array $card): array => [...$card, 'title_id' => $card['id'], 'in_library' => true, 'refs' => [], 'providers' => []], $this->cardBuilder->build($paginator->getCollection()->all(), $userId)),
                 'page' => $page,
                 'has_more' => $paginator->hasMorePages(),
+                'infinite_scroll' => filter_var($this->settingService->getSettingValueByKey('shelf_infinite_scroll', true), FILTER_VALIDATE_BOOL),
                 'errors' => [],
             ];
         }
@@ -65,7 +68,7 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
 
         $lists = [];
         $errors = [];
-        foreach ($this->providerRegistry->withCapability(ProvidesDiscover::class, $order) as $name => $provider) {
+        foreach ($this->providerRegistry->withCapability(ShelfDiscoverSourceContract::class, $order) as $name => $provider) {
             if (!in_array($tab, $provider->discoverTabs(), true)) {
                 continue;
             }
@@ -86,6 +89,8 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
             'items' => $items,
             'page' => $page,
             'has_more' => array_filter($lists) !== [],
+            // Setting shelf_infinite_scroll: the next page loads on scroll instead of a Load More button.
+            'infinite_scroll' => filter_var($this->settingService->getSettingValueByKey('shelf_infinite_scroll', true), FILTER_VALIDATE_BOOL),
             'errors' => $errors,
         ];
     }
@@ -100,7 +105,7 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
 
         $lists = [];
         $errors = [];
-        foreach ($this->providerRegistry->withCapability(SearchesTitles::class, $this->merger->providerOrder(null, null)) as $name => $provider) {
+        foreach ($this->providerRegistry->withCapability(ShelfTitleSearchSourceContract::class, $this->merger->providerOrder(null, null)) as $name => $provider) {
             try {
                 $lists[] = $provider->searchTitles($keyword, $page);
             } catch (Throwable $exception) {
@@ -109,7 +114,7 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
             }
         }
 
-        $local = $page === 1 ? $this->titleRepository->getTitleList(1, 12, [], [], $keyword)->getCollection()->all() : [];
+        $local = $page === 1 ? $this->titleRepository->searchLibraryTitles(1, 12, $keyword)->getCollection()->all() : [];
 
         return [
             'local' => $this->cardBuilder->build($local, $userId),
@@ -119,6 +124,10 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
         ];
     }
 
+    /**
+     * @standard-exception list.filterSort: the registered catalogue providers, a short fixed list read from code; no filter / sort drawer
+     * @standard-exception list.service: the providers are classes, not database rows, so there is no repository list, paging or row abilities
+     */
     public function getShelfProviderList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();

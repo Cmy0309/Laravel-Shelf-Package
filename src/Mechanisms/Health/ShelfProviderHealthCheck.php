@@ -4,7 +4,7 @@ namespace PluginPlatform\Shelf\Mechanisms\Health;
 
 use PluginPlatform\Core\Mechanisms\Health\Contracts\HealthCheckContract;
 use PluginPlatform\Core\Mechanisms\Health\DTO\HealthCheckResult;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use Throwable;
 
 /**

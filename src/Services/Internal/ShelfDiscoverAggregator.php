@@ -2,11 +2,11 @@
 
 namespace PluginPlatform\Shelf\Services\Internal;
 
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 
 /**
  * Internal: turns results of several providers into ONE card per title.

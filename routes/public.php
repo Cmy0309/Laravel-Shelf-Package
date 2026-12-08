@@ -9,7 +9,7 @@ Route::prefix('v1')->group(function () {
         Route::controller(ShelfImageController::class)->group(function () {
             Route::get('previewShelfImage', 'previewShelfImage')
                 ->name('previewShelfImage')
-                ->middleware(['signed']);
+                ->middleware(['signed', 'throttle:shelf-images']);
         });
     });
 });

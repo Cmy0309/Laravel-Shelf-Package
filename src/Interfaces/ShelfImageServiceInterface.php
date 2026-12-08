@@ -3,7 +3,7 @@
 namespace PluginPlatform\Shelf\Interfaces;
 
 use Illuminate\Http\UploadedFile;
-use PluginPlatform\Shelf\Catalog\Data\ImageData;
+use PluginPlatform\Shelf\DTO\ImageData;
 use PluginPlatform\Shelf\Models\ShelfImage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 

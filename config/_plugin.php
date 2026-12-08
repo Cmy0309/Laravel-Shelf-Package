@@ -1,6 +1,6 @@
 <?php
 
-// Local-only private plugin: no remote repositories and it is not listed in the Plugin Registry.
+// Private plugin with its own repositories; it is not listed in the company Plugin Registry.
 return [
     'schema_version' => 1,
     'slug' => 'shelf',
@@ -9,8 +9,8 @@ return [
     'description' => 'Personal watch history: titles, seasons, release schedules, runs and episode logs.',
     'type' => 'plugin-platform-plugin',
     'priority' => 9100,
-    'backend_repository' => null,
-    'frontend_repository' => null,
+    'backend_repository' => 'Cmy0309/Laravel-Shelf-Package',
+    'frontend_repository' => 'Cmy0309/Vue-3-Shelf-Package',
     'backend_package_name' => 'plugin-platform/shelf',
     'frontend_package_name' => '@plugin-platform/shelf-ui',
     'frontend_version_constraint' => '^1.0.0',

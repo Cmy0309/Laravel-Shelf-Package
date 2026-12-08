@@ -63,6 +63,39 @@ return [
                 'field_map' => [],
             ],
             'fields' => [
+                'original_name' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'genres' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'language' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
                 'name' => [
                     'abilities' => [
                         'view' => true,
@@ -622,6 +655,7 @@ return [
                 // The title's fields, filtered through the record's title relation.
                 'field_map' => [
                     'title.name' => 'name',
+                    'title.original_name' => 'original_name',
                     'title.type' => 'type',
                     'title.country' => 'country',
                     'title.release_status' => 'release_status',
@@ -630,6 +664,39 @@ return [
                 ],
             ],
             'fields' => [
+                'is_favorite' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'original_name' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'next_unit' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
                 'status' => [
                     'abilities' => [
                         'view' => true,
@@ -797,6 +864,83 @@ return [
                 'field_map' => [],
             ],
             'fields' => [
+                'season_id' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'title_name' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'season_no' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'released_up_to' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'unit_count' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'reported_by' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'handled_by' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
                 'status' => [
                     'abilities' => [
                         'view' => true,
@@ -896,6 +1040,39 @@ return [
                 'field_map' => [],
             ],
             'fields' => [
+                'external_label' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'dictionary_value' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'last_seen_at' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
                 'provider' => [
                     'abilities' => [
                         'view' => true,
@@ -1005,6 +1182,61 @@ return [
                 'field_map' => [],
             ],
             'fields' => [
+                'title_count' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'changed_count' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'failed_count' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'message' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'finished_at' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
                 'trigger' => [
                     'abilities' => [
                         'view' => true,

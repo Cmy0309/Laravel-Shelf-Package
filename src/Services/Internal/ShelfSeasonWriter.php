@@ -3,6 +3,8 @@
 namespace PluginPlatform\Shelf\Services\Internal;
 
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
+use PluginPlatform\Shelf\Enums\ShelfUnitKind;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfSeason;
@@ -26,7 +28,7 @@ final class ShelfSeasonWriter
         $input = array_intersect_key($data, array_flip(self::SEASON_FIELDS));
         $input['season_no'] = (int) ($input['season_no'] ?? 1);
         $input['sort'] = (int) ($input['sort'] ?? $input['season_no']);
-        $input['unit_kind'] = $input['unit_kind'] ?? 'episode';
+        $input['unit_kind'] = $input['unit_kind'] ?? ShelfUnitKind::EPISODE->value;
         $input['release_status'] = $input['release_status'] ?? $title->release_status ?? ShelfReleaseStatus::UPCOMING->value;
         $unitCount = isset($input['unit_count']) ? (int) $input['unit_count'] : null;
 
@@ -57,7 +59,7 @@ final class ShelfSeasonWriter
                 'season_id' => $season->id,
                 'unit_no' => $sort,
                 'sort' => $sort,
-                'variant' => 'regular',
+                'variant' => ShelfUnitVariant::REGULAR->value,
                 'counts_toward_progress' => true,
                 'release_source' => $source,
             ]);

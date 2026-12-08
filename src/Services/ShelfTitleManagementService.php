@@ -9,14 +9,14 @@ use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
-use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Services\BaseService;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Enums\ShelfCategory;
 use PluginPlatform\Shelf\Enums\ShelfImageKind;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfRunStatus;
+use PluginPlatform\Shelf\Enums\ShelfUnitKind;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
 use PluginPlatform\Shelf\Events\Shelf\CreateShelfTitleEvent;
@@ -26,6 +26,7 @@ use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleManagementServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfSeason;
@@ -62,19 +63,17 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
         private readonly EnumParserService $enumParserService,
         private readonly DictionaryContract $dictionaryService,
         private readonly HtmlSanitizer $htmlSanitizer,
-        private readonly SettingContract $settingService,
     ) {}
 
     public function getShelfTitleList(array $data): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $paginator = $this->titleRepository->getTitleList(
-            (int) ($data['pageNumber'] ?? 1),
-            (int) ($data['pageSize'] ?? 20),
+        $paginator = $this->titleRepository->getShelfTitleList(
+            $data['pageNumber'] ?? 1,
+            $data['pageSize'] ?? 10,
             $data['filters'] ?? [],
             $data['sorts'] ?? [],
-            $data['keyword'] ?? null,
         );
 
         $titles = $paginator->getCollection()->all();
@@ -101,18 +100,18 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('filters.shelf_title_list', $this->buildFilterSortList('filters')),
-        );
+        $filters = DataPipelineService::process('filters.shelf_title_list', $this->buildShelfTitleFilterSortList('filters'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($filters);
     }
 
     public function getShelfTitleSortableList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('sorts.shelf_title_list', $this->buildFilterSortList('sorts')),
-        );
+        $sorts = DataPipelineService::process('sorts.shelf_title_list', $this->buildShelfTitleFilterSortList('sorts'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($sorts);
     }
 
     public function getShelfTitleFrontendConfig(string|int|null $id = null): array
@@ -133,21 +132,15 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
             'run_status' => $this->enumParserService->getEnumDictList(ShelfRunStatus::class)['value'],
             'measure_unit' => $this->enumParserService->getEnumDictList(ShelfMeasureUnit::class)['value'],
             'image_kind' => $this->enumParserService->getEnumDictList(ShelfImageKind::class)['value'],
-            // Type options depend on the category (dictionary depends_on), keyed by category for the form.
-            'type' => [
-                ShelfCategory::VIDEO->value => $this->dictionaryService->getDictionaryOptions('shelf_title_type', ['category' => ShelfCategory::VIDEO->value]) ?? [],
-            ],
-            'type_all' => $this->dictionaryService->getDictionaryOptions('shelf_title_type') ?? [],
-            'unit_kind' => $this->dictionaryService->getDictionaryOptions('shelf_unit_kind') ?? [],
-            'unit_variant' => $this->dictionaryService->getDictionaryOptions('shelf_unit_variant') ?? [],
-            'genre' => $this->dictionaryService->getDictionaryOptions('shelf_genre') ?? [],
-            'country' => $this->dictionaryService->getDictionaryOptions('shelf_country') ?? [],
-            'language' => $this->dictionaryService->getDictionaryOptions('shelf_language') ?? [],
-            'platform' => $this->dictionaryService->getDictionaryOptions('shelf_platform') ?? [],
-            'credit_role' => $this->dictionaryService->getDictionaryOptions('shelf_credit_role') ?? [],
-            'providers' => $this->providerRegistry->describe(),
-            // Page settings the pages read with the options (setting shelf_infinite_scroll).
-            'infinite_scroll' => filter_var($this->settingService->getSettingValueByKey('shelf_infinite_scroll', true), FILTER_VALIDATE_BOOL),
+            // Type items carry their category as conditions (dictionary depends_on); the form keeps those of its category.
+            'type' => $this->dictionaryService->getDictionaryOptions('shelf_title_type'),
+            'unit_kind' => $this->enumParserService->getEnumDictList(ShelfUnitKind::class)['value'],
+            'unit_variant' => $this->enumParserService->getEnumDictList(ShelfUnitVariant::class)['value'],
+            'genre' => $this->dictionaryService->getDictionaryOptions('shelf_genre'),
+            'country' => $this->dictionaryService->getDictionaryOptions('shelf_country'),
+            'language' => $this->dictionaryService->getDictionaryOptions('shelf_language'),
+            'platform' => $this->dictionaryService->getDictionaryOptions('shelf_platform'),
+            'credit_role' => $this->dictionaryService->getDictionaryOptions('shelf_credit_role'),
         ];
     }
 
@@ -414,10 +407,11 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
         return $id === null ? null : (int) $id;
     }
 
-    private function buildFilterSortList(string $type): array
+    private function buildShelfTitleFilterSortList(string $type): array
     {
         $baseList = [
-            ['label' => __('shelf::filter_sort.name'), 'value' => 'name', 'type' => 'text', 'show_in' => ['filters', 'sorts']],
+            ['label' => __('shelf::filter_sort.name'), 'value' => 'name', 'type' => 'text', 'search' => true, 'show_in' => ['filters', 'sorts']],
+            ['label' => __('shelf::filter_sort.original_name'), 'value' => 'original_name', 'type' => 'text', 'search' => true, 'show_in' => ['filters']],
             [
                 'label' => __('shelf::filter_sort.type'),
                 'value' => 'type',

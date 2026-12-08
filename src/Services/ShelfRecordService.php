@@ -10,6 +10,7 @@ use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Services\BaseService;
+use PluginPlatform\Shelf\Enums\ShelfFavoriteState;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfRunStatus;
@@ -63,27 +64,27 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $paginator = $this->recordRepository->getUserTitleList($this->userId(), (int) ($data['pageNumber'] ?? 1), (int) ($data['pageSize'] ?? 30), [
-            'status' => $data['status'] ?? null,
-            'type' => $data['type'] ?? null,
-            'keyword' => $data['keyword'] ?? null,
-            'favorite' => filter_var($data['favorite'] ?? false, FILTER_VALIDATE_BOOL),
-        ], $data['filters'] ?? [], $data['sorts'] ?? []);
+        $paginator = $this->recordRepository->getShelfRecordList(
+            $data['pageNumber'] ?? 1,
+            $data['pageSize'] ?? 10,
+            $data['filters'] ?? [],
+            $data['sorts'] ?? [],
+        );
 
         $records = $paginator->getCollection()->filter(fn (ShelfUserTitle $record): bool => $record->title !== null)->values();
         $cards = $this->cardBuilder->build($records->map(fn (ShelfUserTitle $record): ShelfTitle => $record->title)->all(), $this->userId());
-        // Titles in progress show their next episode, as the dashboard's Continue Watching does.
+        $items = [];
         foreach ($records as $index => $record) {
-            $cards[$index]['next_unit'] = null;
-            if (!in_array($record->status, [ShelfUserTitleStatus::IN_PROGRESS, ShelfUserTitleStatus::IN_PROGRESS->value], true) || $record->currentRun === null) {
-                continue;
-            }
-            $next = $this->progressCalculator->evaluate($record->title, $record->currentRun)['next_unit_id'];
-            $cards[$index]['next_unit'] = $next === null ? null : $this->unitSummary($this->seasonRepository->findUnitById($next));
+            $items[] = $this->dataAccessManager->projectCurrentOutput([
+                ...$cards[$index],
+                // Titles in progress show their next episode, as the dashboard's Continue Watching does.
+                'next_unit' => $this->nextUnit($record),
+                'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($record),
+            ]);
         }
 
         return [
-            'titles' => $cards,
+            'titles' => $items,
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];
@@ -93,18 +94,25 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('filters.shelf_record_list', $this->buildFilterSortList('filters')),
-        );
+        $filters = DataPipelineService::process('filters.shelf_record_list', $this->buildShelfRecordFilterSortList('filters'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($filters);
+    }
+
+    public function getShelfRecordFrontendConfig(): array
+    {
+        $this->dataAccessManager->authorizeCurrentAction();
+
+        return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
     }
 
     public function getShelfRecordSortableList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('sorts.shelf_record_list', $this->buildFilterSortList('sorts')),
-        );
+        $sorts = DataPipelineService::process('sorts.shelf_record_list', $this->buildShelfRecordFilterSortList('sorts'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($sorts);
     }
 
     public function getShelfHomeSummary(): array
@@ -126,6 +134,8 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
             'counts' => $this->recordRepository->countUserTitlesByStatus($userId),
             'continue' => $cards,
             'updates' => $this->releaseItems($userId, now()->startOfDay()->subDay(), now()->endOfDay()->addDays(7)),
+            // Setting shelf_infinite_scroll: the poster wall loads the next page on scroll instead of a Load More button.
+            'infinite_scroll' => filter_var($this->settingService->getSettingValueByKey('shelf_infinite_scroll', true), FILTER_VALIDATE_BOOL),
         ];
     }
 
@@ -509,7 +519,18 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
     }
 
     /** Title fields go through the title relation; the Data Access field_map names their fields. */
-    private function buildFilterSortList(string $type): array
+    /** The next unit of a title in progress, or null. */
+    private function nextUnit(ShelfUserTitle $record): ?array
+    {
+        if (!in_array($record->status, [ShelfUserTitleStatus::IN_PROGRESS, ShelfUserTitleStatus::IN_PROGRESS->value], true) || $record->currentRun === null) {
+            return null;
+        }
+        $next = $this->progressCalculator->evaluate($record->title, $record->currentRun)['next_unit_id'];
+
+        return $next === null ? null : $this->unitSummary($this->seasonRepository->findUnitById($next));
+    }
+
+    private function buildShelfRecordFilterSortList(string $type): array
     {
         $baseList = [
             [
@@ -520,7 +541,15 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
                 'show_in' => ['filters'],
             ],
             ['label' => __('shelf::filter_sort.rating'), 'value' => 'rating', 'type' => 'number', 'show_in' => ['filters', 'sorts']],
-            ['label' => __('shelf::filter_sort.name'), 'value' => 'title.name', 'type' => 'text', 'show_in' => ['filters']],
+            ['label' => __('shelf::filter_sort.name'), 'value' => 'title.name', 'type' => 'text', 'search' => true, 'show_in' => ['filters']],
+            ['label' => __('shelf::filter_sort.original_name'), 'value' => 'title.original_name', 'type' => 'text', 'search' => true, 'show_in' => ['filters']],
+            [
+                'label' => __('shelf::filter_sort.favorite'),
+                'value' => 'is_favorite',
+                'type' => 'enum',
+                'options' => $this->enumParserService->getEnumDictList(ShelfFavoriteState::class)['value'],
+                'show_in' => ['filters'],
+            ],
             [
                 'label' => __('shelf::filter_sort.type'),
                 'value' => 'title.type',

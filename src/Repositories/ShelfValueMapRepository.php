@@ -8,7 +8,7 @@ use PluginPlatform\Shelf\Models\ShelfValueMap;
 
 class ShelfValueMapRepository implements ShelfValueMapRepositoryInterface
 {
-    public function getValueMapList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
+    public function getShelfValueMapList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
         $query = ShelfValueMap::query();
 
@@ -19,7 +19,7 @@ class ShelfValueMapRepository implements ShelfValueMapRepositoryInterface
         if ($sorts) {
             $query->sort($sorts);
         } else {
-            $query->orderByDesc('id');
+            $query->orderBy('id', 'asc');
         }
 
         return $query->paginate($pageSize, ['*'], 'page', $pageNumber);
