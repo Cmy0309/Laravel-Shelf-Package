@@ -8,20 +8,25 @@ use PluginPlatform\Core\Request\BaseRequest;
 use PluginPlatform\Shelf\Enums\ShelfCategory;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
+use PluginPlatform\Shelf\Models\ShelfTitle;
 
 class EditShelfTitleRequest extends BaseRequest
 {
+    private ?ShelfTitle $currentShelfTitle = null;
+
+    private bool $currentShelfTitleResolved = false;
+
     public function baseRules(): array
     {
         return [
             'id' => ['required', 'integer', 'exists:shelf_titles,id'],
             'category' => ['required', Rule::enum(ShelfCategory::class)],
-            'type' => ['required', 'string', 'max:50', new ValidDictionaryValue('shelf_title_type', ['category'])],
+            'type' => ['required', 'string', 'max:50', new ValidDictionaryValue('shelf_title_type', ['category'], true, fn () => $this->currentShelfTitle()?->type)],
             'name' => ['required', 'string', 'max:255'],
             'original_name' => ['nullable', 'string', 'max:255'],
             'release_status' => ['required', Rule::enum(ShelfReleaseStatus::class)],
-            'country' => ['nullable', 'string', 'max:10', new ValidDictionaryValue('shelf_country')],
-            'language' => ['nullable', 'string', 'max:10', new ValidDictionaryValue('shelf_language')],
+            'country' => ['nullable', 'string', 'max:10', new ValidDictionaryValue('shelf_country', [], true, fn () => $this->currentShelfTitle()?->country)],
+            'language' => ['nullable', 'string', 'max:10', new ValidDictionaryValue('shelf_language', [], true, fn () => $this->currentShelfTitle()?->language)],
             'year' => ['nullable', 'integer', 'min:1870', 'max:2100'],
             'first_release_date' => ['nullable', 'date'],
             'end_date' => ['nullable', 'date'],
@@ -104,5 +109,16 @@ class EditShelfTitleRequest extends BaseRequest
             'unlock_fields.*.string' => __('shelf::validation.edit_shelf_title.unlock_fields.string'),
             'unlock_fields.*.max' => __('shelf::validation.edit_shelf_title.unlock_fields.max', ['max' => 50]),
         ];
+    }
+
+    /** The title being edited (one query); its current type, country and language stay valid even when that item is now inactive. */
+    private function currentShelfTitle(): ?ShelfTitle
+    {
+        if (!$this->currentShelfTitleResolved) {
+            $this->currentShelfTitle = ShelfTitle::query()->find($this->input('id'));
+            $this->currentShelfTitleResolved = true;
+        }
+
+        return $this->currentShelfTitle;
     }
 }

@@ -2,11 +2,13 @@
 
 namespace PluginPlatform\Shelf\Services\Internal;
 
+use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
 use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfSyncStatus;
-use PluginPlatform\Shelf\Events\Title\SyncShelfTitleEvent;
+use PluginPlatform\Shelf\Events\Shelf\SyncShelfTitleEvent;
+use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSyncRunRepositoryInterface;
@@ -29,7 +31,39 @@ final class ShelfTitleSynchronizer
         private readonly ShelfSyncRunRepositoryInterface $syncRunRepository,
         private readonly ShelfTitleMerger $merger,
         private readonly ShelfSeasonWriter $seasonWriter,
+        private readonly SettingContract $settings,
     ) {}
+
+    /**
+     * shelf:sync-title: one title by id; the provider errors are joined into one line.
+     *
+     * @return array{status: string, changes: string, errors: string}
+     */
+    public function syncTitleById(int $titleId): array
+    {
+        $title = $this->titleRepository->findById((string) $titleId) ?? throw ShelfException::titleNotFound();
+        $result = $this->sync($title, 'command');
+
+        return [
+            'status' => $result['status'],
+            'changes' => implode(', ', $result['changes']) ?: '-',
+            'errors' => implode('; ', array_map(fn (string $provider, string $error): string => $provider.': '.$error, array_keys($result['errors']), $result['errors'])) ?: '-',
+        ];
+    }
+
+    /**
+     * shelf:sync-ongoing: skipped (all counts 0) while the scheduled sync is turned off, unless forced.
+     *
+     * @return array{titles: int, changed: int, failed: int}
+     */
+    public function syncOngoingFromCommand(bool $force): array
+    {
+        if (!$force && !filter_var($this->settings->getSettingValueByKey('shelf_sync_ongoing_enabled', true), FILTER_VALIDATE_BOOL)) {
+            return ['titles' => 0, 'changed' => 0, 'failed' => 0];
+        }
+
+        return $this->syncOngoing($force ? 'command' : 'schedule');
+    }
 
     /**
      * Fetches the title from every provider it is linked to (primary first) and merges each.
@@ -72,7 +106,7 @@ final class ShelfTitleSynchronizer
                 'status' => $status,
                 'title_count' => 1,
                 'changed_count' => $changes === [] ? 0 : 1,
-                'failed_count' => $status === ShelfSyncStatus::FAILED->value ? 1 : 0,
+                'failed_count' => in_array($status, [ShelfSyncStatus::FAILED, ShelfSyncStatus::FAILED->value], true) ? 1 : 0,
                 'message' => $errors === [] ? null : json_encode($errors, JSON_UNESCAPED_UNICODE),
                 'started_at' => $startedAt,
                 'finished_at' => now(),
@@ -100,7 +134,7 @@ final class ShelfTitleSynchronizer
         foreach ($titles as $title) {
             $result = $this->sync($title, $trigger, false);
             $changed += $result['changes'] === [] ? 0 : 1;
-            if ($result['status'] === ShelfSyncStatus::FAILED->value) {
+            if (in_array($result['status'], [ShelfSyncStatus::FAILED, ShelfSyncStatus::FAILED->value], true)) {
                 $failed++;
                 $messages[$title->id] = $result['errors'];
             }

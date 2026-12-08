@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
-use PluginPlatform\Shelf\Events\Title\EditShelfSeasonEvent;
+use PluginPlatform\Shelf\Events\Shelf\EditShelfSeasonEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonServiceInterface;
@@ -37,6 +37,7 @@ class ShelfSeasonService extends BaseService implements ShelfSeasonServiceInterf
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
+        $data = $this->dataAccessManager->filterCurrentInput(null, $data);
         $title = $this->findTitle($data['title_id'] ?? null);
 
         return DB::transaction(function () use ($title, $data): array {

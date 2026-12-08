@@ -5,6 +5,7 @@ namespace PluginPlatform\Shelf\Repositories;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use PluginPlatform\Shelf\Models\ShelfTitleGenre;
@@ -83,7 +84,7 @@ class ShelfTitleRepository implements ShelfTitleRepositoryInterface
     public function getTitlesToStart(): Collection
     {
         return ShelfTitle::query()
-            ->where('release_status', 'upcoming')
+            ->where('release_status', ShelfReleaseStatus::UPCOMING->value)
             ->whereNotNull('first_release_date')
             ->whereDate('first_release_date', '<=', now()->toDateString())
             ->get();

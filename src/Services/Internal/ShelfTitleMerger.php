@@ -129,7 +129,7 @@ final class ShelfTitleMerger
     private function wins(ShelfTitle $title, array $sources, string $field, string $provider): bool
     {
         $current = $sources[$field] ?? null;
-        if (($current['source'] ?? null) === ShelfValueSource::MANUAL->value) {
+        if (in_array($current['source'] ?? null, [ShelfValueSource::MANUAL, ShelfValueSource::MANUAL->value], true)) {
             return false;
         }
         $currentProvider = $current['provider'] ?? null;
@@ -268,7 +268,7 @@ final class ShelfTitleMerger
 
         // Released so far: by the units' release times; a completed season is released in full.
         $released = $this->seasonRepository->countReleasedUnits($season, now());
-        if ($title->release_status === ShelfReleaseStatus::COMPLETED->value || $season->release_status === ShelfReleaseStatus::COMPLETED->value) {
+        if (in_array($title->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true) || in_array($season->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true)) {
             $released = max($released, (int) $season->unit_count);
         }
         $changed = $this->seasonWriter->raiseReleasedUpTo($season, $released, $provider) || $changed;

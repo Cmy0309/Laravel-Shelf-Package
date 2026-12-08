@@ -19,9 +19,9 @@ use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfRunStatus;
 use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
-use PluginPlatform\Shelf\Events\Title\CreateShelfTitleEvent;
-use PluginPlatform\Shelf\Events\Title\DeleteShelfTitleEvent;
-use PluginPlatform\Shelf\Events\Title\EditShelfTitleEvent;
+use PluginPlatform\Shelf\Events\Shelf\CreateShelfTitleEvent;
+use PluginPlatform\Shelf\Events\Shelf\DeleteShelfTitleEvent;
+use PluginPlatform\Shelf\Events\Shelf\EditShelfTitleEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleManagementServiceInterface;
@@ -48,7 +48,7 @@ class ShelfTitleManagementService extends BaseService implements ShelfTitleManag
     ];
 
     /** Types with exactly one unit when no season is given (the unit is "the movie"). */
-    private const SINGLE_UNIT_TYPES = ['movie', 'mv'];
+    public const SINGLE_UNIT_TYPES = ['movie', 'mv'];
 
     public function __construct(
         private readonly ShelfTitleRepositoryInterface $titleRepository,

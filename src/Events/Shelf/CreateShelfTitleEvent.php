@@ -1,11 +1,11 @@
 <?php
 
-namespace PluginPlatform\Shelf\Events\Title;
+namespace PluginPlatform\Shelf\Events\Shelf;
 
 use PluginPlatform\Shelf\Events\Base\ShelfBaseEvent;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 
-class DeleteShelfTitleEvent extends ShelfBaseEvent
+class CreateShelfTitleEvent extends ShelfBaseEvent
 {
     public function __construct(public ShelfTitle $title)
     {
@@ -17,12 +17,12 @@ class DeleteShelfTitleEvent extends ShelfBaseEvent
         return [
             'subject' => $this->title,
             'logName' => $this->logName,
-            'event' => 'deleted',
-            'description' => __('shelf::log.delete_title', ['name' => $this->title->name]),
+            'event' => 'created',
+            'description' => __('shelf::log.create_title', ['name' => $this->title->name]),
             'properties' => [
                 'attributes' => $this->title->toArray(),
             ],
-            'logData' => ['log_action' => 'deleted'],
+            'logData' => ['log_action' => 'created'],
             'parentSubject' => null,
         ];
     }

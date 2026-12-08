@@ -3,6 +3,7 @@
 namespace PluginPlatform\Shelf\Services\Internal;
 
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
+use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
@@ -55,7 +56,7 @@ final class ShelfTitleCardBuilder
                 'total_units' => $totalUnits,
                 'released_units' => $releasedUnits,
                 // Every episode is out: the title finished, or the released count reached the known total.
-                'release_complete' => $title->release_status === ShelfReleaseStatus::COMPLETED->value || ($totalUnits !== null && $releasedUnits >= (int) $totalUnits),
+                'release_complete' => in_array($title->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true) || ($totalUnits !== null && $releasedUnits >= (int) $totalUnits),
                 // Counted units whose release time falls today (only titles with per-episode dates have any).
                 'released_today' => $releasedToday[(int) $title->id] ?? 0,
                 'counted_units' => $release['total'],
@@ -105,6 +106,7 @@ final class ShelfTitleCardBuilder
         return [
             'id' => $record->id,
             'status' => $record->status,
+            'is_completed' => in_array($record->status, [ShelfUserTitleStatus::COMPLETED, ShelfUserTitleStatus::COMPLETED->value], true),
             'rating' => $record->rating,
             'is_favorite' => $record->is_favorite,
             'current_run_id' => $record->current_run_id,

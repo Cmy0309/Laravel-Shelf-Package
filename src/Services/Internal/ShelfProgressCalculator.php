@@ -49,7 +49,7 @@ final class ShelfProgressCalculator
         foreach ($seasons as $season) {
             $seasonById[(int) $season->id] = $season;
         }
-        $titleDone = $title->release_status === ShelfReleaseStatus::COMPLETED->value;
+        $titleDone = in_array($title->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true);
         $positions = [];
         $released = [];
         $now = now();
@@ -57,7 +57,7 @@ final class ShelfProgressCalculator
             $season = $seasonById[(int) $unit->season_id] ?? null;
             $position = $positions[$unit->season_id] = ($positions[$unit->season_id] ?? 0) + 1;
             $released[(int) $unit->id] = $titleDone
-                || ($season !== null && $season->release_status === ShelfReleaseStatus::COMPLETED->value)
+                || ($season !== null && in_array($season->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true))
                 || ($season !== null && $position <= (int) $season->released_up_to)
                 || ($unit->release_at !== null && $unit->release_at->lte($now));
         }
@@ -84,11 +84,11 @@ final class ShelfProgressCalculator
         $next = $counted->first(fn (ShelfUnit $unit): bool => !$done($unit));
 
         $scopeSeasons = $run->season_id === null ? $seasons : $seasons->where('id', $run->season_id);
-        $nothingMore = $title->release_status === ShelfReleaseStatus::COMPLETED->value
-            || ($scopeSeasons->isNotEmpty() && $scopeSeasons->every(fn (ShelfSeason $season): bool => $season->release_status === ShelfReleaseStatus::COMPLETED->value
+        $nothingMore = in_array($title->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true)
+            || ($scopeSeasons->isNotEmpty() && $scopeSeasons->every(fn (ShelfSeason $season): bool => in_array($season->release_status, [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true)
                 || ($season->unit_count !== null && (int) $season->released_up_to >= (int) $season->unit_count)));
         $allWatched = $counted->isNotEmpty() && $progressCount === $counted->count();
-        $cancelledDone = $title->release_status === ShelfReleaseStatus::CANCELLED->value
+        $cancelledDone = in_array($title->release_status, [ShelfReleaseStatus::CANCELLED, ShelfReleaseStatus::CANCELLED->value], true)
             && $releasedCounted->isNotEmpty() && $releasedWatched === $releasedCounted->count();
 
         $shouldComplete = ($allWatched && $nothingMore) || $cancelledDone;
@@ -112,15 +112,15 @@ final class ShelfProgressCalculator
         $isCurrent = (int) $userTitle->current_run_id === (int) $run->id;
         $userStatus = null;
 
-        if ($result['should_complete'] && $run->status !== ShelfRunStatus::COMPLETED->value) {
+        if ($result['should_complete'] && !in_array($run->status, [ShelfRunStatus::COMPLETED, ShelfRunStatus::COMPLETED->value], true)) {
             $runData['status'] = ShelfRunStatus::COMPLETED->value;
             $userStatus = ShelfUserTitleStatus::COMPLETED->value;
-        } elseif (!$result['should_complete'] && $run->status === ShelfRunStatus::COMPLETED->value
+        } elseif (!$result['should_complete'] && in_array($run->status, [ShelfRunStatus::COMPLETED, ShelfRunStatus::COMPLETED->value], true)
             && $result['progress_count'] < $result['progress_total']) {
             $runData['status'] = ShelfRunStatus::IN_PROGRESS->value;
             $userStatus = ShelfUserTitleStatus::IN_PROGRESS->value;
-        } elseif ($run->status === ShelfRunStatus::IN_PROGRESS->value && $result['progress_count'] > 0
-            && in_array($userTitle->status, [ShelfUserTitleStatus::INTERESTED->value, ShelfUserTitleStatus::WAITING->value], true)) {
+        } elseif (in_array($run->status, [ShelfRunStatus::IN_PROGRESS, ShelfRunStatus::IN_PROGRESS->value], true) && $result['progress_count'] > 0
+            && in_array($userTitle->status, [ShelfUserTitleStatus::INTERESTED, ShelfUserTitleStatus::INTERESTED->value, ShelfUserTitleStatus::WAITING, ShelfUserTitleStatus::WAITING->value], true)) {
             $userStatus = ShelfUserTitleStatus::IN_PROGRESS->value;
         }
 

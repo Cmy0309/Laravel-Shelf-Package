@@ -1,13 +1,13 @@
 <?php
 
-namespace PluginPlatform\Shelf\Events\Title;
+namespace PluginPlatform\Shelf\Events\Shelf;
 
 use PluginPlatform\Shelf\Events\Base\ShelfBaseEvent;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 
-class SyncShelfTitleEvent extends ShelfBaseEvent
+class DeleteShelfTitleEvent extends ShelfBaseEvent
 {
-    public function __construct(public ShelfTitle $title, public array $changes = [])
+    public function __construct(public ShelfTitle $title)
     {
         parent::__construct();
     }
@@ -17,13 +17,12 @@ class SyncShelfTitleEvent extends ShelfBaseEvent
         return [
             'subject' => $this->title,
             'logName' => $this->logName,
-            'event' => 'synced',
-            'description' => __('shelf::log.sync_title', ['name' => $this->title->name]),
+            'event' => 'deleted',
+            'description' => __('shelf::log.delete_title', ['name' => $this->title->name]),
             'properties' => [
                 'attributes' => $this->title->toArray(),
-                'changes' => $this->changes,
             ],
-            'logData' => ['log_action' => 'synced'],
+            'logData' => ['log_action' => 'deleted'],
             'parentSubject' => null,
         ];
     }

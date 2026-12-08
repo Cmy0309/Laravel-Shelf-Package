@@ -3,6 +3,7 @@
 namespace PluginPlatform\Shelf\Repositories;
 
 use Illuminate\Pagination\LengthAwarePaginator;
+use PluginPlatform\Shelf\Enums\ShelfReportStatus;
 use PluginPlatform\Shelf\Interfaces\ShelfReleaseReportRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfReleaseReport;
 
@@ -50,7 +51,7 @@ class ShelfReleaseReportRepository implements ShelfReleaseReportRepositoryInterf
         return ShelfReleaseReport::query()
             ->where('season_id', $seasonId)
             ->where('reported_by', $userId)
-            ->where('status', 'pending')
+            ->where('status', ShelfReportStatus::PENDING->value)
             ->exists();
     }
 }

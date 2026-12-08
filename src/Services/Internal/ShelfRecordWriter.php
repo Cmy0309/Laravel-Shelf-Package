@@ -26,7 +26,7 @@ final class ShelfRecordWriter
     {
         $record = $this->recordRepository->findUserTitleForUpdate($userId, (int) $title->id);
         if ($record !== null) {
-            if ($record->status !== $status && $record->status !== ShelfUserTitleStatus::COMPLETED->value) {
+            if ($record->status !== $status && !in_array($record->status, [ShelfUserTitleStatus::COMPLETED, ShelfUserTitleStatus::COMPLETED->value], true)) {
                 $this->recordRepository->updateUserTitle($record, ['status' => $status]);
             }
 
@@ -46,7 +46,7 @@ final class ShelfRecordWriter
     {
         $record = $this->addToShelf($title, $userId, ShelfUserTitleStatus::IN_PROGRESS->value);
         $run = $record->currentRun;
-        if ($run === null || $run->status === ShelfRunStatus::DROPPED->value) {
+        if ($run === null || in_array($run->status, [ShelfRunStatus::DROPPED, ShelfRunStatus::DROPPED->value], true)) {
             $run = $this->recordRepository->createRun([
                 'user_title_id' => $record->id,
                 'user_id' => $userId,

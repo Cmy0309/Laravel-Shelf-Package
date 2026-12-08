@@ -396,6 +396,14 @@ return [
         'favorite' => [
             'boolean' => 'The favorite must be true or false.',
         ],
+        'filters' => [
+            'array' => 'Filters must be a list.',
+        ],
+        'sorts' => [
+            'array' => 'Sorts must be a list.',
+            'item_string' => 'Each sort must be text.',
+            'item_max' => 'Each sort may not be greater than :max characters.',
+        ],
     ],
     'save_shelf_user_title' => [
         'title_id' => [

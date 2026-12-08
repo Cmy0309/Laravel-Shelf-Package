@@ -200,7 +200,104 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'id' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'name' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'original_name' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'birth_date' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'known_for_role' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'field_sources' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'avatar_url' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'external_ids' => [
+                    'abilities' => [
+                        'view' => true,
+                        'edit' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.discover' => [
             'model' => ShelfTitle::class,
@@ -230,7 +327,250 @@ return [
             'metadata' => [
                 'field_map' => [],
             ],
-            'fields' => [],
+            'fields' => [
+                'id' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'name' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'original_name' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'category' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'type' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'year' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'country' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'release_status' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'first_release_date' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'total_units' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'released_units' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'release_complete' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'released_today' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'counted_units' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'poster_url' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'backdrop_url' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'primary_provider' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'my' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'refs' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'in_library' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'title_id' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'providers' => [
+                    'abilities' => [
+                        'view' => true,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+            ],
         ],
         'shelf.record' => [
             'model' => ShelfUserTitle::class,
@@ -257,9 +597,6 @@ return [
                 ],
                 'view' => [
                     'type' => 'read',
-                ],
-                'create' => [
-                    'type' => 'create',
                 ],
                 'edit' => [
                     'type' => 'update',
@@ -461,6 +798,19 @@ return [
             ],
             'fields' => [
                 'status' => [
+                    'abilities' => [
+                        'view' => true,
+                        'create' => false,
+                        'edit' => false,
+                    ],
+                    'access' => [
+                        'mode' => 'optional',
+                        'resolver' => null,
+                        'requirements' => [
+                        ],
+                    ],
+                ],
+                'is_pending' => [
                     'abilities' => [
                         'view' => true,
                         'create' => false,

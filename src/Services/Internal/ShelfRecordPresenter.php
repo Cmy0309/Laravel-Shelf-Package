@@ -2,6 +2,7 @@
 
 namespace PluginPlatform\Shelf\Services\Internal;
 
+use PluginPlatform\Shelf\Enums\ShelfUserTitleStatus;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfLog;
 use PluginPlatform\Shelf\Models\ShelfRun;
@@ -49,6 +50,7 @@ final class ShelfRecordPresenter
                 'id' => $userTitle->id,
                 'title_id' => $userTitle->title_id,
                 'status' => $userTitle->status,
+                'is_completed' => in_array($userTitle->status, [ShelfUserTitleStatus::COMPLETED, ShelfUserTitleStatus::COMPLETED->value], true),
                 'rating' => $userTitle->rating,
                 'is_favorite' => $userTitle->is_favorite,
                 'note' => $userTitle->note,

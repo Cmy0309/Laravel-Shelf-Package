@@ -159,9 +159,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
         return $cached;
     }
 
-    /**
-     * @standard-exception service.authorizeFirst: a public signed link (routes/public.php) has no Data Access context; the signature authorizes it and the link is issued by getImageUrls() inside authorized reads
-     */
+    /** A public signed link (routes/public.php): the signature authorizes it; getImageUrls() issues it inside authorized reads. */
     public function previewShelfImage(int $mediaId): BinaryFileResponse
     {
         if ($this->imageRepository->findByMediaId($mediaId) === null) {
@@ -173,7 +171,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
 
     private function imageUrl(ShelfImage $image): ?string
     {
-        if ($image->media_id !== null && $image->source !== ShelfImageSource::PROVIDER->value) {
+        if ($image->media_id !== null && !in_array($image->source, [ShelfImageSource::PROVIDER, ShelfImageSource::PROVIDER->value], true)) {
             try {
                 return $this->storageService->generatePreviewUrl((int) $image->media_id, null, self::PREVIEW_ROUTE, self::PREVIEW_MINUTES);
             } catch (Throwable) {
