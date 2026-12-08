@@ -3,8 +3,7 @@
 namespace PluginPlatform\Shelf\Services\Internal;
 
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
-use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfTitleDetailSourceContract;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfSyncStatus;
 use PluginPlatform\Shelf\Events\Shelf\SyncShelfTitleEvent;
@@ -13,6 +12,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSyncRunRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use Throwable;
@@ -171,7 +171,7 @@ final class ShelfTitleSynchronizer
         return $changed;
     }
 
-    /** @return list<array{0: ShelfExternalId, 1: FetchesTitleDetail}> linked providers that can fetch a detail, primary first */
+    /** @return list<array{0: ShelfExternalId, 1: ShelfTitleDetailSourceContract}> linked providers that can fetch a detail, primary first */
     private function linkedSources(ShelfTitle $title): array
     {
         $order = [$title->primary_provider, ...$this->merger->providerOrder($title->type, $title->country)];
@@ -183,7 +183,7 @@ final class ShelfTitleSynchronizer
                 continue;
             }
             $provider = $this->providerRegistry->get($externalId->provider);
-            if ($provider instanceof FetchesTitleDetail && $provider->isConfigured()) {
+            if ($provider instanceof ShelfTitleDetailSourceContract && $provider->isConfigured()) {
                 $sources[] = [$externalId, $provider];
             }
         }

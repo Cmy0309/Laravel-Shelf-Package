@@ -124,8 +124,7 @@ return [
             'max' => 'The seasons unit count may not be greater than :max.',
         ],
         'seasons_unit_kind' => [
-            'string' => 'The seasons unit kind must be text.',
-            'max' => 'The seasons unit kind may not be greater than :max.',
+            'enum' => 'The selected seasons unit kind is invalid.',
         ],
         'seasons_release_status' => [
             'enum' => 'The selected seasons release status is invalid.',
@@ -284,8 +283,7 @@ return [
             'max' => 'The name may not be greater than :max.',
         ],
         'unit_kind' => [
-            'string' => 'The unit kind must be text.',
-            'max' => 'The unit kind may not be greater than :max.',
+            'enum' => 'The selected unit kind is invalid.',
         ],
         'unit_count' => [
             'integer' => 'The unit count must be a whole number.',
@@ -332,8 +330,7 @@ return [
             'max' => 'The units name may not be greater than :max.',
         ],
         'units_variant' => [
-            'string' => 'The units variant must be text.',
-            'max' => 'The units variant may not be greater than :max.',
+            'enum' => 'The selected units variant is invalid.',
         ],
         'units_counts_toward_progress' => [
             'boolean' => 'The units counts toward progress must be true or false.',
@@ -381,20 +378,6 @@ return [
             'required' => 'The pageNumber field is required.',
             'integer' => 'The pageNumber must be a whole number.',
             'min' => 'The pageNumber must be at least :min.',
-        ],
-        'status' => [
-            'enum' => 'The selected status is invalid.',
-        ],
-        'type' => [
-            'string' => 'The type must be text.',
-            'max' => 'The type may not be greater than :max.',
-        ],
-        'keyword' => [
-            'string' => 'The keyword must be text.',
-            'max' => 'The keyword may not be greater than :max.',
-        ],
-        'favorite' => [
-            'boolean' => 'The favorite must be true or false.',
         ],
         'filters' => [
             'array' => 'Filters must be a list.',

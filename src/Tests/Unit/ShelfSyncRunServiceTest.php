@@ -37,8 +37,9 @@ class ShelfSyncRunServiceTest extends BaseTestCase
     {
         $run = (new ShelfSyncRun)->forceFill(['id' => 4, 'trigger' => 'manual', 'provider' => 'tmdb', 'title_id' => 9, 'status' => 'success', 'title_count' => 1, 'changed_count' => 1, 'failed_count' => 0]);
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
-        $this->repository->expects($this->once())->method('getSyncRunList')->with(2, 5, ['status' => 'success'], [])
+        $this->repository->expects($this->once())->method('getShelfSyncRunList')->with(2, 5, ['status' => 'success'], [])
             ->willReturn(new LengthAwarePaginator([$run], 6, 5, 2));
+        $this->dataAccessManager->expects($this->once())->method('resolveCurrentRowAbilities')->with($run)->willReturn(['can_view' => true]);
 
         $result = $this->service->getShelfSyncRunList(['pageNumber' => 2, 'pageSize' => 5, 'filters' => ['status' => 'success']]);
 
@@ -48,6 +49,15 @@ class ShelfSyncRunServiceTest extends BaseTestCase
         $this->assertSame(4, $result['sync_runs'][0]['id']);
         $this->assertSame('manual', $result['sync_runs'][0]['trigger']);
         $this->assertSame(9, $result['sync_runs'][0]['title_id']);
+        $this->assertSame(['can_view' => true], $result['sync_runs'][0]['abilities']);
+    }
+
+    public function test_get_shelf_sync_run_list_uses_the_default_page(): void
+    {
+        $this->repository->expects($this->once())->method('getShelfSyncRunList')->with(1, 10, [], [])
+            ->willReturn(new LengthAwarePaginator([], 0, 10, 1));
+
+        $this->assertSame([], $this->service->getShelfSyncRunList([])['sync_runs']);
     }
 
     public function test_get_shelf_sync_run_filterable_list_has_the_filter_columns(): void

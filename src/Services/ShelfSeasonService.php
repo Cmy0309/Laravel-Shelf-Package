@@ -5,6 +5,7 @@ namespace PluginPlatform\Shelf\Services;
 use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Services\BaseService;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
 use PluginPlatform\Shelf\Events\Shelf\EditShelfSeasonEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
@@ -134,7 +135,7 @@ class ShelfSeasonService extends BaseService implements ShelfSeasonServiceInterf
         foreach ($units as $index => $row) {
             $input = array_intersect_key($row, array_flip(self::UNIT_FIELDS));
             $input['sort'] = $index + 1;
-            $input['variant'] = $input['variant'] ?? 'regular';
+            $input['variant'] = $input['variant'] ?? ShelfUnitVariant::REGULAR->value;
 
             if (isset($row['id'])) {
                 $unit = $this->seasonRepository->findUnitById($row['id']);
@@ -155,7 +156,7 @@ class ShelfSeasonService extends BaseService implements ShelfSeasonServiceInterf
                 ...$input,
                 'title_id' => $season->title_id,
                 'season_id' => $season->id,
-                'counts_toward_progress' => $input['counts_toward_progress'] ?? ($input['variant'] === 'regular'),
+                'counts_toward_progress' => $input['counts_toward_progress'] ?? in_array($input['variant'], [ShelfUnitVariant::REGULAR, ShelfUnitVariant::REGULAR->value], true),
                 'release_source' => ShelfValueSource::MANUAL->value,
             ]);
         }

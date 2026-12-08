@@ -4,14 +4,15 @@ namespace PluginPlatform\Shelf\Services\Internal;
 
 use Illuminate\Support\Carbon;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
-use PluginPlatform\Shelf\Catalog\Data\CreditData;
-use PluginPlatform\Shelf\Catalog\Data\ImageData;
-use PluginPlatform\Shelf\Catalog\Data\PersonData;
-use PluginPlatform\Shelf\Catalog\Data\SeasonData;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\Data\UnitData;
+use PluginPlatform\Shelf\DTO\CreditData;
+use PluginPlatform\Shelf\DTO\ImageData;
+use PluginPlatform\Shelf\DTO\PersonData;
+use PluginPlatform\Shelf\DTO\SeasonData;
+use PluginPlatform\Shelf\DTO\TitleData;
+use PluginPlatform\Shelf\DTO\UnitData;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
 use PluginPlatform\Shelf\Enums\ShelfSyncStatus;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 use PluginPlatform\Shelf\Enums\ShelfValueSource;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
@@ -285,7 +286,7 @@ final class ShelfTitleMerger
             'label' => $data->label,
             'name' => $data->name,
             'variant' => $data->variant,
-            'counts_toward_progress' => $data->variant === 'regular',
+            'counts_toward_progress' => in_array($data->variant, [ShelfUnitVariant::REGULAR, ShelfUnitVariant::REGULAR->value], true),
             'length_value' => $data->lengthValue,
             'length_unit' => $data->lengthUnit,
         ];

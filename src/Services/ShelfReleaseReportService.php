@@ -34,9 +34,9 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $paginator = $this->reportRepository->getReleaseReportList(
-            (int) ($data['pageNumber'] ?? 1),
-            (int) ($data['pageSize'] ?? 20),
+        $paginator = $this->reportRepository->getShelfReleaseReportList(
+            $data['pageNumber'] ?? 1,
+            $data['pageSize'] ?? 10,
             $data['filters'] ?? [],
             $data['sorts'] ?? [],
         );
@@ -57,6 +57,7 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
                 'handled_by' => $report->handled_by,
                 'handled_at' => $report->handled_at,
                 'created_at' => $report->created_at,
+                'abilities' => $this->resolveShelfReleaseReportRowAbilities($report),
             ]))->values()->all(),
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
@@ -67,18 +68,18 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('filters.shelf_release_report_list', $this->buildFilterSortList('filters')),
-        );
+        $filters = DataPipelineService::process('filters.shelf_release_report_list', $this->buildShelfReleaseReportFilterSortList('filters'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($filters);
     }
 
     public function getShelfReleaseReportSortableList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('sorts.shelf_release_report_list', $this->buildFilterSortList('sorts')),
-        );
+        $sorts = DataPipelineService::process('sorts.shelf_release_report_list', $this->buildShelfReleaseReportFilterSortList('sorts'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($sorts);
     }
 
     public function getShelfReleaseReportFrontendConfig(): array
@@ -151,7 +152,18 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
         });
     }
 
-    private function buildFilterSortList(string $type): array
+    /** Accept and reject are the two answers of the handle action, open while the report is pending. */
+    private function resolveShelfReleaseReportRowAbilities(ShelfReleaseReport $report): array
+    {
+        $abilities = $this->dataAccessManager->resolveCurrentRowAbilities($report);
+        $open = ($abilities['can_handle'] ?? false) && in_array($report->status, [ShelfReportStatus::PENDING, ShelfReportStatus::PENDING->value], true);
+        $abilities['can_accept'] = $open;
+        $abilities['can_reject'] = $open;
+
+        return $abilities;
+    }
+
+    private function buildShelfReleaseReportFilterSortList(string $type): array
     {
         $baseList = [
             [

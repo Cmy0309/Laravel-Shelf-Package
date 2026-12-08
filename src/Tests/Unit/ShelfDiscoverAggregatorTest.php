@@ -4,14 +4,14 @@ namespace PluginPlatform\Shelf\Tests\Unit;
 
 use PHPUnit\Framework\Attributes\Test;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Services\Internal\ShelfDiscoverAggregator;
 use PluginPlatform\Shelf\Services\Internal\ShelfProgressCalculator;
 use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;

@@ -1,11 +1,9 @@
 <?php
 
 use PluginPlatform\Shelf\Models\ShelfCredit;
-use PluginPlatform\Shelf\Models\ShelfSeason;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use PluginPlatform\Shelf\Models\ShelfTitleGenre;
 use PluginPlatform\Shelf\Models\ShelfTitlePlatform;
-use PluginPlatform\Shelf\Models\ShelfUnit;
 
 return [
     [
@@ -77,92 +75,6 @@ return [
                 'conditions' => [
                     'category' => 'video',
                 ],
-            ],
-        ],
-    ],
-    [
-        'key' => 'shelf_unit_kind',
-        'name' => 'Shelf Unit Kind',
-        'status' => 1,
-        'creatable' => 1,
-        'model' => ShelfSeason::class,
-        'column' => 'unit_kind',
-        'type' => 'string',
-        'depends_on' => [
-            'category',
-        ],
-        'remark' => 'What one unit of a season is called.',
-        'cross_plugin' => false,
-        'data' => [
-            [
-                'value' => 'episode',
-                'status' => 1,
-                'color' => '',
-                'conditions' => [
-                    'category' => 'video',
-                ],
-            ],
-            [
-                'value' => 'issue',
-                'status' => 1,
-                'color' => '',
-                'conditions' => [
-                    'category' => 'video',
-                ],
-            ],
-            [
-                'value' => 'chapter',
-                'status' => 1,
-                'color' => '',
-                'conditions' => [
-                    'category' => 'reading',
-                ],
-            ],
-            [
-                'value' => 'track',
-                'status' => 1,
-                'color' => '',
-                'conditions' => [
-                    'category' => 'audio',
-                ],
-            ],
-        ],
-    ],
-    [
-        'key' => 'shelf_unit_variant',
-        'name' => 'Shelf Unit Variant',
-        'status' => 1,
-        'creatable' => 1,
-        'model' => ShelfUnit::class,
-        'column' => 'variant',
-        'type' => 'string',
-        'remark' => 'Regular units count toward progress; the others usually do not.',
-        'cross_plugin' => false,
-        'data' => [
-            [
-                'value' => 'regular',
-                'status' => 1,
-                'color' => '',
-            ],
-            [
-                'value' => 'special',
-                'status' => 1,
-                'color' => '',
-            ],
-            [
-                'value' => 'extra',
-                'status' => 1,
-                'color' => '',
-            ],
-            [
-                'value' => 'ova',
-                'status' => 1,
-                'color' => '',
-            ],
-            [
-                'value' => 'recap',
-                'status' => 1,
-                'color' => '',
             ],
         ],
     ],
@@ -324,6 +236,7 @@ return [
             ],
         ],
     ],
+    // @standard-exception dictionary.structure: the values are ISO 3166-1 alpha-2 codes, the form the catalogue providers (TMDB, TVmaze, AniList, Bangumi) send and the stored titles keep
     [
         'key' => 'shelf_country',
         'name' => 'Shelf Country',

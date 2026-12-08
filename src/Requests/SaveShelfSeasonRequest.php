@@ -3,10 +3,11 @@
 namespace PluginPlatform\Shelf\Requests;
 
 use Illuminate\Validation\Rule;
-use PluginPlatform\Core\Mechanisms\Dictionary\Rules\ValidDictionaryValue;
 use PluginPlatform\Core\Request\BaseRequest;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
+use PluginPlatform\Shelf\Enums\ShelfUnitKind;
+use PluginPlatform\Shelf\Enums\ShelfUnitVariant;
 
 class SaveShelfSeasonRequest extends BaseRequest
 {
@@ -17,7 +18,7 @@ class SaveShelfSeasonRequest extends BaseRequest
             'id' => ['nullable', 'integer', 'exists:shelf_seasons,id'],
             'season_no' => ['required', 'integer', 'min:0', 'max:1000'],
             'name' => ['nullable', 'string', 'max:255'],
-            'unit_kind' => ['nullable', 'string', 'max:30'],
+            'unit_kind' => ['nullable', Rule::enum(ShelfUnitKind::class)],
             'unit_count' => ['nullable', 'integer', 'min:0', 'max:5000'],
             'release_status' => ['nullable', Rule::enum(ShelfReleaseStatus::class)],
             'first_release_date' => ['nullable', 'date'],
@@ -29,7 +30,7 @@ class SaveShelfSeasonRequest extends BaseRequest
             'units.*.unit_no' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'units.*.label' => ['nullable', 'string', 'max:50'],
             'units.*.name' => ['nullable', 'string', 'max:255'],
-            'units.*.variant' => ['nullable', 'string', 'max:30', new ValidDictionaryValue('shelf_unit_variant')],
+            'units.*.variant' => ['nullable', Rule::enum(ShelfUnitVariant::class)],
             'units.*.counts_toward_progress' => ['nullable', 'boolean'],
             'units.*.release_at' => ['nullable', 'date'],
             'units.*.length_value' => ['nullable', 'integer', 'min:0', 'max:1000000'],
@@ -51,8 +52,7 @@ class SaveShelfSeasonRequest extends BaseRequest
             'season_no.max' => __('shelf::validation.save_shelf_season.season_no.max', ['max' => 1000]),
             'name.string' => __('shelf::validation.save_shelf_season.name.string'),
             'name.max' => __('shelf::validation.save_shelf_season.name.max', ['max' => 255]),
-            'unit_kind.string' => __('shelf::validation.save_shelf_season.unit_kind.string'),
-            'unit_kind.max' => __('shelf::validation.save_shelf_season.unit_kind.max', ['max' => 30]),
+            'unit_kind.enum' => __('shelf::validation.save_shelf_season.unit_kind.enum'),
             'unit_count.integer' => __('shelf::validation.save_shelf_season.unit_count.integer'),
             'unit_count.min' => __('shelf::validation.save_shelf_season.unit_count.min', ['min' => 0]),
             'unit_count.max' => __('shelf::validation.save_shelf_season.unit_count.max', ['max' => 5000]),
@@ -75,8 +75,7 @@ class SaveShelfSeasonRequest extends BaseRequest
             'units.*.label.max' => __('shelf::validation.save_shelf_season.units_label.max', ['max' => 50]),
             'units.*.name.string' => __('shelf::validation.save_shelf_season.units_name.string'),
             'units.*.name.max' => __('shelf::validation.save_shelf_season.units_name.max', ['max' => 255]),
-            'units.*.variant.string' => __('shelf::validation.save_shelf_season.units_variant.string'),
-            'units.*.variant.max' => __('shelf::validation.save_shelf_season.units_variant.max', ['max' => 30]),
+            'units.*.variant.enum' => __('shelf::validation.save_shelf_season.units_variant.enum'),
             'units.*.counts_toward_progress.boolean' => __('shelf::validation.save_shelf_season.units_counts_toward_progress.boolean'),
             'units.*.release_at.date' => __('shelf::validation.save_shelf_season.units_release_at.date'),
             'units.*.length_value.integer' => __('shelf::validation.save_shelf_season.units_length_value.integer'),

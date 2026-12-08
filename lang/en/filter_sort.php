@@ -2,6 +2,8 @@
 
 return [
     'name' => 'Name',
+    'original_name' => 'Original Name',
+    'favorite' => 'Favourite',
     'type' => 'Type',
     'release_status' => 'Release Status',
     'country' => 'Country',

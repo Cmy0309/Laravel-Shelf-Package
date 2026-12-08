@@ -8,7 +8,7 @@ use PluginPlatform\Shelf\Models\ShelfReleaseReport;
 interface ShelfReleaseReportRepositoryInterface
 {
     /** @return LengthAwarePaginator<int, ShelfReleaseReport> */
-    public function getReleaseReportList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
+    public function getShelfReleaseReportList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
 
     public function findById(int|string $id): ?ShelfReleaseReport;
 

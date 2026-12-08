@@ -50,8 +50,9 @@ class ShelfValueMapServiceTest extends BaseTestCase
     public function test_get_shelf_value_map_list_authorizes_and_returns_the_page(): void
     {
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
-        $this->repository->expects($this->once())->method('getValueMapList')->with(1, 20, [], [])
-            ->willReturn(new LengthAwarePaginator([$this->map()], 1, 20, 1));
+        $this->repository->expects($this->once())->method('getShelfValueMapList')->with(1, 10, [], [])
+            ->willReturn(new LengthAwarePaginator([$this->map()], 1, 10, 1));
+        $this->dataAccessManager->expects($this->once())->method('resolveCurrentRowAbilities')->willReturn(['can_edit' => true]);
 
         $result = $this->service->getShelfValueMapList([]);
 
@@ -59,6 +60,7 @@ class ShelfValueMapServiceTest extends BaseTestCase
         $this->assertSame(1, $result['total']);
         $this->assertSame('Acción', $result['value_maps'][0]['external_value']);
         $this->assertSame('genre', $result['value_maps'][0]['kind']);
+        $this->assertSame(['can_edit' => true], $result['value_maps'][0]['abilities']);
     }
 
     public function test_get_shelf_value_map_filterable_list_has_the_filter_columns(): void
@@ -92,10 +94,9 @@ class ShelfValueMapServiceTest extends BaseTestCase
 
         $result = $this->service->getShelfValueMapOptions();
 
-        $this->assertSame(['kind', 'status', 'dictionary'], array_keys($result));
-        $this->assertSame(array_keys(ShelfValueMapper::DICTIONARIES), array_keys($result['dictionary']));
-        $this->assertSame([['label' => 'Action', 'value' => 'action']], $result['dictionary']['genre']);
-        $this->assertSame([], $result['dictionary']['country'], 'a missing dictionary gives no options');
+        $this->assertSame(['kind', 'status', ...array_keys(ShelfValueMapper::DICTIONARIES)], array_keys($result));
+        $this->assertSame([['label' => 'Action', 'value' => 'action']], $result['genre']);
+        $this->assertNull($result['country'], 'a missing dictionary passes through as null');
     }
 
     public function test_edit_shelf_value_map_maps_a_dictionary_value(): void

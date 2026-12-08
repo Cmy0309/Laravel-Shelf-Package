@@ -7,11 +7,10 @@ use Illuminate\Http\UploadedFile;
 use PHPUnit\Framework\MockObject\MockObject;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\ProvidesPersonCredits;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfPersonCreditsSourceContract;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
@@ -19,6 +18,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfPersonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfCredit;
 use PluginPlatform\Shelf\Models\ShelfExternalId;
 use PluginPlatform\Shelf\Models\ShelfImage;
@@ -146,7 +146,7 @@ class ShelfPersonServiceTest extends BaseTestCase
     /** @param list<TitleData> $titles */
     private function creditsProvider(array $titles): object
     {
-        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ProvidesPersonCredits::class]);
+        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ShelfPersonCreditsSourceContract::class]);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('isConfigured')->willReturn(true);
         $provider->method('fetchPersonCredits')->willReturn($titles);

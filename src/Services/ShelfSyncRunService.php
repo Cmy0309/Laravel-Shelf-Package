@@ -24,9 +24,9 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        $paginator = $this->syncRunRepository->getSyncRunList(
-            (int) ($data['pageNumber'] ?? 1),
-            (int) ($data['pageSize'] ?? 20),
+        $paginator = $this->syncRunRepository->getShelfSyncRunList(
+            $data['pageNumber'] ?? 1,
+            $data['pageSize'] ?? 10,
             $data['filters'] ?? [],
             $data['sorts'] ?? [],
         );
@@ -44,6 +44,7 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
                 'message' => $run->message,
                 'started_at' => $run->started_at,
                 'finished_at' => $run->finished_at,
+                'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($run),
             ]))->values()->all(),
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
@@ -54,18 +55,18 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('filters.shelf_sync_run_list', $this->buildFilterSortList('filters')),
-        );
+        $filters = DataPipelineService::process('filters.shelf_sync_run_list', $this->buildShelfSyncRunFilterSortList('filters'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($filters);
     }
 
     public function getShelfSyncRunSortableList(): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
-        return $this->dataAccessManager->filterCurrentMetadataColumns(
-            DataPipelineService::process('sorts.shelf_sync_run_list', $this->buildFilterSortList('sorts')),
-        );
+        $sorts = DataPipelineService::process('sorts.shelf_sync_run_list', $this->buildShelfSyncRunFilterSortList('sorts'));
+
+        return $this->dataAccessManager->filterCurrentMetadataColumns($sorts);
     }
 
     public function getShelfSyncRunFrontendConfig(): array
@@ -75,7 +76,7 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
         return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
     }
 
-    private function buildFilterSortList(string $type): array
+    private function buildShelfSyncRunFilterSortList(string $type): array
     {
         $baseList = [
             ['label' => __('shelf::filter_sort.trigger'), 'value' => 'trigger', 'type' => 'text', 'show_in' => ['filters']],

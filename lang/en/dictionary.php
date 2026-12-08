@@ -14,27 +14,6 @@ return [
             'documentary' => ['name' => 'Documentary', 'remark' => ''],
         ],
     ],
-    'shelf_unit_kind' => [
-        'name' => 'Shelf Unit Kind',
-        'remark' => 'What one unit of a season is called.',
-        'data' => [
-            'episode' => ['name' => 'Episode', 'remark' => ''],
-            'issue' => ['name' => 'Issue', 'remark' => ''],
-            'chapter' => ['name' => 'Chapter', 'remark' => ''],
-            'track' => ['name' => 'Track', 'remark' => ''],
-        ],
-    ],
-    'shelf_unit_variant' => [
-        'name' => 'Shelf Unit Variant',
-        'remark' => 'Regular units count toward progress; the others usually do not.',
-        'data' => [
-            'regular' => ['name' => 'Regular', 'remark' => ''],
-            'special' => ['name' => 'Special', 'remark' => ''],
-            'extra' => ['name' => 'Extra', 'remark' => ''],
-            'ova' => ['name' => 'OVA', 'remark' => ''],
-            'recap' => ['name' => 'Recap', 'remark' => ''],
-        ],
-    ],
     'shelf_genre' => [
         'name' => 'Shelf Genre',
         'remark' => 'Genres of a work.',

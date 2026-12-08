@@ -32,6 +32,7 @@ class ShelfRecordController extends BaseController
         return $this->apiSuccess('', [
             'filters' => $this->recordService->getShelfRecordFilterableList(),
             'sorts' => $this->recordService->getShelfRecordSortableList(),
+            'data_access' => $this->recordService->getShelfRecordFrontendConfig(),
         ]);
     }
 

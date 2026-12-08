@@ -14,23 +14,33 @@ use PluginPlatform\Shelf\Models\ShelfTitlePlatform;
 
 class ShelfTitleRepository implements ShelfTitleRepositoryInterface
 {
-    public function getTitleList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = [], ?string $keyword = null): LengthAwarePaginator
+    public function getShelfTitleList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
-        $query = ShelfTitle::query()->with('genres');
+        $query = ShelfTitle::query();
 
         if ($filters) {
             $query->filter($filters);
         }
 
+        if ($sorts) {
+            $query->sort($sorts);
+        } else {
+            $query->orderBy('id', 'asc');
+        }
+
+        return $query->paginate($pageSize, ['*'], 'page', $pageNumber);
+    }
+
+    /** @return LengthAwarePaginator<int, ShelfTitle> */
+    public function searchLibraryTitles(int $pageNumber, int $pageSize, ?string $keyword = null): LengthAwarePaginator
+    {
+        $query = ShelfTitle::query()->with('genres');
+
         if (filled($keyword)) {
             $this->whereKeyword($query, (string) $keyword);
         }
 
-        if ($sorts) {
-            $query->sort($sorts);
-        } else {
-            $query->orderByDesc('updated_at')->orderByDesc('id');
-        }
+        $query->orderByDesc('updated_at')->orderByDesc('id');
 
         return $query->paginate($pageSize, ['*'], 'page', $pageNumber);
     }

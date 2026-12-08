@@ -2,14 +2,14 @@
 
 namespace PluginPlatform\Shelf\Services\Internal;
 
-use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfTitleDetailSourceContract;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Events\Shelf\ImportShelfTitleEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use Throwable;
 
@@ -107,7 +107,7 @@ final class ShelfTitleImporter
                 continue;
             }
             $provider = $this->providerRegistry->get($ref->provider);
-            if (!$provider instanceof FetchesTitleDetail || !$provider->isConfigured()) {
+            if (!$provider instanceof ShelfTitleDetailSourceContract || !$provider->isConfigured()) {
                 continue;
             }
             try {
@@ -129,7 +129,7 @@ final class ShelfTitleImporter
                 continue;
             }
             $provider = $this->providerRegistry->get($ref->provider);
-            if (!$provider instanceof FetchesTitleDetail || !$provider->isConfigured()) {
+            if (!$provider instanceof ShelfTitleDetailSourceContract || !$provider->isConfigured()) {
                 continue;
             }
             try {

@@ -8,6 +8,7 @@ use PluginPlatform\Core\Request\BaseRequest;
 use PluginPlatform\Shelf\Enums\ShelfCategory;
 use PluginPlatform\Shelf\Enums\ShelfMeasureUnit;
 use PluginPlatform\Shelf\Enums\ShelfReleaseStatus;
+use PluginPlatform\Shelf\Enums\ShelfUnitKind;
 
 class CreateShelfTitleRequest extends BaseRequest
 {
@@ -42,7 +43,7 @@ class CreateShelfTitleRequest extends BaseRequest
             'seasons.*.season_no' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'seasons.*.name' => ['nullable', 'string', 'max:255'],
             'seasons.*.unit_count' => ['nullable', 'integer', 'min:0', 'max:5000'],
-            'seasons.*.unit_kind' => ['nullable', 'string', 'max:30'],
+            'seasons.*.unit_kind' => ['nullable', Rule::enum(ShelfUnitKind::class)],
             'seasons.*.release_status' => ['nullable', Rule::enum(ShelfReleaseStatus::class)],
             'seasons.*.released_up_to' => ['nullable', 'integer', 'min:0', 'max:5000'],
             'seasons.*.first_release_date' => ['nullable', 'date'],
@@ -112,8 +113,7 @@ class CreateShelfTitleRequest extends BaseRequest
             'seasons.*.unit_count.integer' => __('shelf::validation.create_shelf_title.seasons_unit_count.integer'),
             'seasons.*.unit_count.min' => __('shelf::validation.create_shelf_title.seasons_unit_count.min', ['min' => 0]),
             'seasons.*.unit_count.max' => __('shelf::validation.create_shelf_title.seasons_unit_count.max', ['max' => 5000]),
-            'seasons.*.unit_kind.string' => __('shelf::validation.create_shelf_title.seasons_unit_kind.string'),
-            'seasons.*.unit_kind.max' => __('shelf::validation.create_shelf_title.seasons_unit_kind.max', ['max' => 30]),
+            'seasons.*.unit_kind.enum' => __('shelf::validation.create_shelf_title.seasons_unit_kind.enum'),
             'seasons.*.release_status.enum' => __('shelf::validation.create_shelf_title.seasons_release_status.enum'),
             'seasons.*.released_up_to.integer' => __('shelf::validation.create_shelf_title.seasons_released_up_to.integer'),
             'seasons.*.released_up_to.min' => __('shelf::validation.create_shelf_title.seasons_released_up_to.min', ['min' => 0]),

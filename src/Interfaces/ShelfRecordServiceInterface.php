@@ -12,6 +12,8 @@ interface ShelfRecordServiceInterface
 
     public function getShelfRecordSortableList(): array;
 
+    public function getShelfRecordFrontendConfig(): array;
+
     /** Counts per status, the continue-watching row and this week's releases of the user's titles. */
     public function getShelfHomeSummary(): array;
 

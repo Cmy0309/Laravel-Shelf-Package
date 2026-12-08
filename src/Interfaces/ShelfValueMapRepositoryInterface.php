@@ -8,7 +8,7 @@ use PluginPlatform\Shelf\Models\ShelfValueMap;
 interface ShelfValueMapRepositoryInterface
 {
     /** @return LengthAwarePaginator<int, ShelfValueMap> */
-    public function getValueMapList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
+    public function getShelfValueMapList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
 
     public function findById(int|string $id): ?ShelfValueMap;
 

@@ -61,8 +61,9 @@ class ShelfReleaseReportServiceTest extends BaseTestCase
         $season->setRelation('title', (new ShelfTitle)->forceFill(['id' => 9, 'name' => 'Frieren']));
         $report->setRelation('season', $season);
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
-        $this->reportRepository->expects($this->once())->method('getReleaseReportList')->with(1, 20, [], [])
-            ->willReturn(new LengthAwarePaginator([$report], 1, 20, 1));
+        $this->reportRepository->expects($this->once())->method('getShelfReleaseReportList')->with(1, 10, [], [])
+            ->willReturn(new LengthAwarePaginator([$report], 1, 10, 1));
+        $this->dataAccessManager->expects($this->once())->method('resolveCurrentRowAbilities')->with($report)->willReturn(['can_handle' => true]);
 
         $result = $this->service->getShelfReleaseReportList([]);
 
@@ -71,6 +72,20 @@ class ShelfReleaseReportServiceTest extends BaseTestCase
         $this->assertSame(9, $result['reports'][0]['title_id']);
         $this->assertSame(10, $result['reports'][0]['reported_up_to']);
         $this->assertSame(4, $result['reports'][0]['released_up_to']);
+        $this->assertSame(['can_handle' => true, 'can_accept' => true, 'can_reject' => true], $result['reports'][0]['abilities']);
+    }
+
+    public function test_get_shelf_release_report_list_closes_a_handled_report(): void
+    {
+        $report = $this->report('accepted');
+        $report->setRelation('season', $this->season()->setRelation('title', null));
+        $this->reportRepository->method('getShelfReleaseReportList')->willReturn(new LengthAwarePaginator([$report], 1, 10, 1));
+        $this->dataAccessManager->method('resolveCurrentRowAbilities')->willReturn(['can_handle' => true]);
+
+        $result = $this->service->getShelfReleaseReportList([]);
+
+        $this->assertFalse($result['reports'][0]['abilities']['can_accept'], 'only a pending report can be accepted');
+        $this->assertFalse($result['reports'][0]['abilities']['can_reject']);
     }
 
     public function test_get_shelf_release_report_filterable_list_has_the_filter_columns(): void

@@ -7,14 +7,15 @@ use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\FileStorage\Contracts\UploadFileServiceContract;
 use PluginPlatform\Core\Mechanisms\FileStorage\Services\StorageService;
 use PluginPlatform\Core\Services\BaseService;
-use PluginPlatform\Shelf\Catalog\Data\ImageData;
-use PluginPlatform\Shelf\Catalog\ProviderHttpClient;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\DTO\ImageData;
 use PluginPlatform\Shelf\Enums\ShelfImageSource;
+use PluginPlatform\Shelf\Enums\ShelfTargetType;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfImage;
+use PluginPlatform\Shelf\Services\Internal\ProviderHttpClient;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
@@ -85,6 +86,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
             $image = $this->imageRepository->create([
                 'target_type' => $targetType,
                 'target_id' => $targetId,
+                ...$this->ownerKeys($targetType, $targetId),
                 'kind' => $kind,
                 'source' => ShelfImageSource::UPLOADED->value,
                 'media_id' => $media->id,
@@ -102,6 +104,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
             ?? $this->imageRepository->create([
                 'target_type' => $targetType,
                 'target_id' => $targetId,
+                ...$this->ownerKeys($targetType, $targetId),
                 'kind' => $image->kind,
                 'source' => ShelfImageSource::PROVIDER->value,
                 'provider' => $provider,
@@ -192,6 +195,15 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
         }
 
         return $this->providerRegistry->get($image->provider)->imageUrl((string) $image->provider_path, $image->kind);
+    }
+
+    /** The owner foreign keys of the file table: images belong to a title or a person. */
+    private function ownerKeys(string $targetType, int $targetId): array
+    {
+        return [
+            'title_id' => in_array($targetType, [ShelfTargetType::TITLE, ShelfTargetType::TITLE->value], true) ? $targetId : null,
+            'person_id' => in_array($targetType, [ShelfTargetType::PERSON, ShelfTargetType::PERSON->value], true) ? $targetId : null,
+        ];
     }
 
     private function rank(ShelfImage $image): int

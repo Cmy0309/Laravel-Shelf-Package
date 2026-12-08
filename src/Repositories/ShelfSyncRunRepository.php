@@ -8,7 +8,7 @@ use PluginPlatform\Shelf\Models\ShelfSyncRun;
 
 class ShelfSyncRunRepository implements ShelfSyncRunRepositoryInterface
 {
-    public function getSyncRunList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
+    public function getShelfSyncRunList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
         $query = ShelfSyncRun::query();
 
@@ -19,7 +19,7 @@ class ShelfSyncRunRepository implements ShelfSyncRunRepositoryInterface
         if ($sorts) {
             $query->sort($sorts);
         } else {
-            $query->orderByDesc('id');
+            $query->orderBy('id', 'asc');
         }
 
         return $query->paginate($pageSize, ['*'], 'page', $pageNumber);

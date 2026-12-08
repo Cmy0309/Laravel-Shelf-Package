@@ -9,12 +9,11 @@ use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
-use PluginPlatform\Shelf\Catalog\Contracts\ProvidesDiscover;
-use PluginPlatform\Shelf\Catalog\Contracts\SearchesTitles;
-use PluginPlatform\Shelf\Catalog\Contracts\ShelfProviderContract;
-use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
-use PluginPlatform\Shelf\Catalog\Data\TitleData;
-use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
+use PluginPlatform\Shelf\Contracts\ShelfDiscoverSourceContract;
+use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\Contracts\ShelfTitleSearchSourceContract;
+use PluginPlatform\Shelf\DTO\ExternalRef;
+use PluginPlatform\Shelf\DTO\TitleData;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfPersonRepositoryInterface;
@@ -22,6 +21,7 @@ use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfSeasonRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
+use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfTitle;
 use PluginPlatform\Shelf\Services\Internal\ShelfDiscoverAggregator;
 use PluginPlatform\Shelf\Services\Internal\ShelfProgressCalculator;
@@ -57,6 +57,7 @@ class ShelfDiscoverServiceTest extends BaseTestCase
         $this->assertSame(2, $result['page']);
         $this->assertTrue($result['has_more']);
         $this->assertSame([], $result['errors']);
+        $this->assertTrue($result['infinite_scroll']);
         $this->assertSame(['Dune'], array_column($result['items'], 'name'), 'a provider without the tab is not asked');
     }
 
@@ -74,12 +75,13 @@ class ShelfDiscoverServiceTest extends BaseTestCase
     public function test_get_shelf_discover_list_library_tab_lists_the_library_titles(): void
     {
         $title = (new ShelfTitle)->forceFill(['id' => 9, 'name' => 'Frieren', 'type' => 'anime']);
-        $this->titleRepository->expects($this->once())->method('getTitleList')->with(1, 30, [], [], null)
+        $this->titleRepository->expects($this->once())->method('searchLibraryTitles')->with(1, 30)
             ->willReturn(new LengthAwarePaginator([$title], 1, 30, 1));
 
         $result = $this->service([])->getShelfDiscoverList(['tab' => 'library']);
 
         $this->assertFalse($result['has_more']);
+        $this->assertTrue($result['infinite_scroll'], 'infinite scroll defaults to on');
         $this->assertSame(9, $result['items'][0]['title_id']);
         $this->assertTrue($result['items'][0]['in_library']);
         $this->assertSame('Frieren', $result['items'][0]['name']);
@@ -87,12 +89,12 @@ class ShelfDiscoverServiceTest extends BaseTestCase
 
     public function test_search_shelf_providers_returns_local_titles_and_provider_results(): void
     {
-        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, SearchesTitles::class]);
+        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ShelfTitleSearchSourceContract::class]);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('isConfigured')->willReturn(true);
         $provider->method('searchTitles')->willReturnCallback(fn (string $query, int $page): array => [$this->item('tmdb', '1', $query, 'movie')]);
         $local = (new ShelfTitle)->forceFill(['id' => 9, 'name' => 'Dune']);
-        $this->titleRepository->expects($this->once())->method('getTitleList')->with(1, 12, [], [], 'Dune')
+        $this->titleRepository->expects($this->once())->method('searchLibraryTitles')->with(1, 12, 'Dune')
             ->willReturn(new LengthAwarePaginator([$local], 1, 12, 1));
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
@@ -105,7 +107,7 @@ class ShelfDiscoverServiceTest extends BaseTestCase
 
     public function test_search_shelf_providers_skips_local_titles_after_the_first_page(): void
     {
-        $this->titleRepository->expects($this->never())->method('getTitleList');
+        $this->titleRepository->expects($this->never())->method('searchLibraryTitles');
 
         $result = $this->service([])->searchShelfProviders(['keyword' => 'Dune', 'page' => 2]);
 
@@ -173,7 +175,7 @@ class ShelfDiscoverServiceTest extends BaseTestCase
     /** @param list<TitleData>|RuntimeException $results */
     private function discoverProvider(string $name, array $tabs, array|RuntimeException $results): object
     {
-        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ProvidesDiscover::class]);
+        $provider = $this->createStubForIntersectionOfInterfaces([ShelfProviderContract::class, ShelfDiscoverSourceContract::class]);
         $provider->method('name')->willReturn($name);
         $provider->method('label')->willReturn(strtoupper($name));
         $provider->method('isConfigured')->willReturn(true);
