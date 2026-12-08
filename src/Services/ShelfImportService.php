@@ -76,7 +76,7 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
                 'rating_count' => $title->ratingCount,
                 'url' => $ref->url ?? $provider->externalUrl($ref),
             ]] : [],
-            'genres' => array_values(array_map(fn (array $genre): string => (string) ($genre['label'] ?? $genre['value'] ?? ''), $title->genres)),
+            'genres' => array_map(fn (array $genre): string => $genre['label'] ?? $genre['value'], $title->genres),
             'poster_url' => $image('poster'),
             'backdrop_url' => $image('backdrop') ?? $image('banner'),
             'seasons' => array_map(fn ($season): array => [
@@ -85,6 +85,7 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
                 'unit_count' => $season->unitCount ?? count($season->units),
                 'first_release_date' => $season->firstReleaseDate,
             ], $title->seasons),
+            'has_seasons' => $title->seasons !== [] && !in_array($title->type, ShelfTitleManagementService::SINGLE_UNIT_TYPES, true),
             'credits' => array_map(fn ($credit): array => [
                 'name' => $credit->person->name,
                 'role' => $credit->role,
@@ -107,6 +108,7 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
             if ($result['status'] === 'needs_decision') {
                 return [
                     'status' => 'needs_decision',
+                    'needs_decision' => true,
                     'candidates' => $this->cardBuilder->build($result['candidates'], $userId),
                     'name' => $result['data']?->name,
                     'year' => $result['data']?->year,
@@ -115,13 +117,14 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
 
             $title = $result['title'] ?? throw ShelfException::titleNotFound();
             if (filled($data['status'] ?? null) && $userId !== null) {
-                $data['status'] === ShelfUserTitleStatus::COMPLETED->value
+                in_array($data['status'], [ShelfUserTitleStatus::COMPLETED, ShelfUserTitleStatus::COMPLETED->value], true)
                     ? $this->recordWriter->markWatched($title, $userId)
                     : $this->recordWriter->addToShelf($title, $userId, (string) $data['status']);
             }
 
             return [
                 'status' => $result['status'],
+                'needs_decision' => false,
                 'title_id' => $title->id,
                 'card' => $this->cardBuilder->buildOne($title->refresh(), $userId),
             ];
@@ -139,7 +142,7 @@ class ShelfImportService extends BaseService implements ShelfImportServiceInterf
             try {
                 $done[] = DB::transaction(function () use ($item, $userId, $data): int {
                     $title = $this->resolveTitle($item, $userId);
-                    $data['status'] === ShelfUserTitleStatus::COMPLETED->value
+                    in_array($data['status'], [ShelfUserTitleStatus::COMPLETED, ShelfUserTitleStatus::COMPLETED->value], true)
                         ? $this->recordWriter->markWatched($title, $userId)
                         : $this->recordWriter->addToShelf($title, $userId, ShelfUserTitleStatus::INTERESTED->value);
 

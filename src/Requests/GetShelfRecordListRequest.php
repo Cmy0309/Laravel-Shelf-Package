@@ -39,6 +39,10 @@ class GetShelfRecordListRequest extends BaseRequest
             'keyword.string' => __('shelf::validation.get_shelf_record_list.keyword.string'),
             'keyword.max' => __('shelf::validation.get_shelf_record_list.keyword.max', ['max' => 100]),
             'favorite.boolean' => __('shelf::validation.get_shelf_record_list.favorite.boolean'),
+            'filters.array' => __('shelf::validation.get_shelf_record_list.filters.array'),
+            'sorts.array' => __('shelf::validation.get_shelf_record_list.sorts.array'),
+            'sorts.*.string' => __('shelf::validation.get_shelf_record_list.sorts.item_string'),
+            'sorts.*.max' => __('shelf::validation.get_shelf_record_list.sorts.item_max', ['max' => 100]),
         ];
     }
 }

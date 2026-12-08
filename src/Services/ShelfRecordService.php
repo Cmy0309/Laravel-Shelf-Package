@@ -38,6 +38,11 @@ use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;
  */
 class ShelfRecordService extends BaseService implements ShelfRecordServiceInterface
 {
+    /** Fields a user may change on their shelf record and on a watch record. */
+    private const USER_TITLE_WRITABLE_FIELDS = ['status', 'rating', 'is_favorite', 'note'];
+
+    private const RUN_WRITABLE_FIELDS = ['status', 'platform', 'note'];
+
     private const ACTIVE_STATUSES = ['interested', 'waiting', 'in_progress'];
 
     public function __construct(
@@ -70,7 +75,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         // Titles in progress show their next episode, as the dashboard's Continue Watching does.
         foreach ($records as $index => $record) {
             $cards[$index]['next_unit'] = null;
-            if ($record->status !== ShelfUserTitleStatus::IN_PROGRESS->value || $record->currentRun === null) {
+            if (!in_array($record->status, [ShelfUserTitleStatus::IN_PROGRESS, ShelfUserTitleStatus::IN_PROGRESS->value], true) || $record->currentRun === null) {
                 continue;
             }
             $next = $this->progressCalculator->evaluate($record->title, $record->currentRun)['next_unit_id'];
@@ -129,12 +134,12 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         $this->dataAccessManager->authorizeCurrentAction();
 
         $title = $this->findTitle($data['title_id'] ?? null);
-        $input = array_intersect_key($data, array_flip(['status', 'rating', 'is_favorite', 'note']));
+        $input = array_intersect_key($data, array_flip(self::USER_TITLE_WRITABLE_FIELDS));
 
         return DB::transaction(function () use ($title, $input): array {
             $record = $this->ensureRecord($title, $input['status'] ?? null);
-            if (($input['status'] ?? null) === ShelfUserTitleStatus::DROPPED->value && $record->currentRun !== null
-                && $record->currentRun->status === ShelfRunStatus::IN_PROGRESS->value) {
+            if (in_array($input['status'] ?? null, [ShelfUserTitleStatus::DROPPED, ShelfUserTitleStatus::DROPPED->value], true) && $record->currentRun !== null
+                && in_array($record->currentRun->status, [ShelfRunStatus::IN_PROGRESS, ShelfRunStatus::IN_PROGRESS->value], true)) {
                 $this->recordRepository->updateRun($record->currentRun, ['status' => ShelfRunStatus::DROPPED->value]);
             }
             $this->recordRepository->updateUserTitle($record, $input);
@@ -219,8 +224,8 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
 
         [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
         $status = match ($run->status) {
-            ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
-            ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
+            ShelfRunStatus::COMPLETED, ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
+            ShelfRunStatus::DROPPED, ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
             default => ShelfUserTitleStatus::IN_PROGRESS->value,
         };
         $this->recordRepository->updateUserTitle($record, ['current_run_id' => $run->id, 'status' => $status]);
@@ -233,14 +238,14 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         $this->dataAccessManager->authorizeCurrentAction();
 
         [$run, $record, $title] = $this->findRun($data['run_id'] ?? null);
-        $input = array_intersect_key($data, array_flip(['status', 'platform', 'note']));
+        $input = array_intersect_key($data, array_flip(self::RUN_WRITABLE_FIELDS));
 
         return DB::transaction(function () use ($run, $record, $title, $input): array {
             $this->recordRepository->updateRun($run, $input);
             if (isset($input['status']) && (int) $record->current_run_id === (int) $run->id) {
                 $this->recordRepository->updateUserTitle($record, ['status' => match ($input['status']) {
-                    ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
-                    ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
+                    ShelfRunStatus::COMPLETED, ShelfRunStatus::COMPLETED->value => ShelfUserTitleStatus::COMPLETED->value,
+                    ShelfRunStatus::DROPPED, ShelfRunStatus::DROPPED->value => ShelfUserTitleStatus::DROPPED->value,
                     default => ShelfUserTitleStatus::IN_PROGRESS->value,
                 }]);
             }
@@ -325,7 +330,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
 
         return DB::transaction(function () use ($run, $record, $title, $unit, $position, $positionUnit, $length): array {
             $percent = max(1, (int) $this->settingService->getSettingValueByKey('shelf_auto_complete_percent', 95));
-            $completed = $positionUnit === ShelfMeasureUnit::PERCENT->value
+            $completed = in_array($positionUnit, [ShelfMeasureUnit::PERCENT, ShelfMeasureUnit::PERCENT->value], true)
                 ? $position >= $percent
                 : ($length !== null && $length > 0 && $position * 100 >= $length * $percent);
 
@@ -369,7 +374,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
     private function currentRunFor(ShelfUserTitle $record, ShelfTitle $title): ShelfRun
     {
         $run = $record->currentRun;
-        if ($run !== null && $run->status !== ShelfRunStatus::DROPPED->value) {
+        if ($run !== null && !in_array($run->status, [ShelfRunStatus::DROPPED, ShelfRunStatus::DROPPED->value], true)) {
             return $run;
         }
 
@@ -443,7 +448,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
      */
     private function unitLength(ShelfTitle $title, ShelfUnit $unit, string $positionUnit): ?int
     {
-        if ($positionUnit === ShelfMeasureUnit::PERCENT->value) {
+        if (in_array($positionUnit, [ShelfMeasureUnit::PERCENT, ShelfMeasureUnit::PERCENT->value], true)) {
             return 100;
         }
         $value = $unit->length_value ?? $title->length_value;

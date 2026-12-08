@@ -7,7 +7,7 @@ return [
     [
         'key' => 'shelf.release',
         'channel' => 'in_app',
-        'blade_view' => 'shelf::notifications.release_text',
+        'blade_view' => 'shelf::emails.release_text',
         'content_type' => 'text',
         'locale' => 'en',
         'version' => 'v1',

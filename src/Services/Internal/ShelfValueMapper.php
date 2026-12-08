@@ -88,7 +88,7 @@ final class ShelfValueMapper
             $this->valueMapRepository->update($map, ['hit_count' => (int) $map->hit_count + 1, 'last_seen_at' => now(), 'external_label' => $map->external_label ?? $label]);
         }
 
-        return $this->memo[$memoKey] = $map->status === ShelfValueMapStatus::MAPPED->value ? $map->dictionary_value : null;
+        return $this->memo[$memoKey] = in_array($map->status, [ShelfValueMapStatus::MAPPED, ShelfValueMapStatus::MAPPED->value], true) ? $map->dictionary_value : null;
     }
 
     /** @param list<array{value: string, label: ?string}> $values */

@@ -1,6 +1,6 @@
 <?php
 
-namespace PluginPlatform\Shelf\Events\Title;
+namespace PluginPlatform\Shelf\Events\Shelf;
 
 use PluginPlatform\Shelf\Events\Base\ShelfBaseEvent;
 use PluginPlatform\Shelf\Models\ShelfSeason;

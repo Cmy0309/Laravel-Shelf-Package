@@ -2,6 +2,7 @@
 
 namespace PluginPlatform\Shelf\Catalog\Sources;
 
+use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
 use PluginPlatform\Shelf\Catalog\Contracts\SearchesTitles;
@@ -28,6 +29,7 @@ class TvmazeSource implements FetchesTitleDetail, SearchesTitles, ShelfProviderC
     public function __construct(
         private readonly ProviderHttpClient $http,
         private readonly SettingContract $settings,
+        private readonly HtmlSanitizer $htmlSanitizer,
     ) {}
 
     public function name(): string
@@ -174,7 +176,7 @@ class TvmazeSource implements FetchesTitleDetail, SearchesTitles, ShelfProviderC
             firstReleaseDate: $show['premiered'] ?? null,
             lengthValue: $runtime !== null ? (int) $runtime * 60 : null,
             lengthUnit: $runtime !== null ? 'second' : null,
-            summary: isset($show['summary']) ? trim(strip_tags((string) $show['summary'])) : null,
+            summary: isset($show['summary']) ? $this->htmlSanitizer->toPlainText((string) $show['summary']) : null,
             popularity: isset($show['weight']) ? (float) $show['weight'] : null,
             rating: !empty($show['rating']['average']) ? round((float) $show['rating']['average'], 1) : null,
             images: !empty($show['image']['original']) ? [new ImageData('poster', (string) $show['image']['original'])] : [],

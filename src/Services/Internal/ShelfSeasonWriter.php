@@ -31,7 +31,7 @@ final class ShelfSeasonWriter
         $unitCount = isset($input['unit_count']) ? (int) $input['unit_count'] : null;
 
         if (!isset($input['released_up_to'])) {
-            $input['released_up_to'] = $input['release_status'] === ShelfReleaseStatus::COMPLETED->value ? (int) $unitCount : 0;
+            $input['released_up_to'] = in_array($input['release_status'], [ShelfReleaseStatus::COMPLETED, ShelfReleaseStatus::COMPLETED->value], true) ? (int) $unitCount : 0;
         }
         if ((int) $input['released_up_to'] > 0) {
             $input['released_up_to_at'] = now();
@@ -78,7 +78,7 @@ final class ShelfSeasonWriter
             'released_up_to_source' => $source,
         ]);
 
-        if ($season->release_status === ShelfReleaseStatus::UPCOMING->value) {
+        if (in_array($season->release_status, [ShelfReleaseStatus::UPCOMING, ShelfReleaseStatus::UPCOMING->value], true)) {
             $this->seasonRepository->updateSeason($season, ['release_status' => ShelfReleaseStatus::ONGOING->value]);
         }
 
@@ -87,6 +87,6 @@ final class ShelfSeasonWriter
 
     public static function isManual(?array $fieldSources, string $field): bool
     {
-        return ($fieldSources[$field]['source'] ?? null) === ShelfValueSource::MANUAL->value;
+        return in_array($fieldSources[$field]['source'] ?? null, [ShelfValueSource::MANUAL, ShelfValueSource::MANUAL->value], true);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace PluginPlatform\Shelf\Catalog\Sources;
 
+use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
 use PluginPlatform\Shelf\Catalog\Contracts\ProvidesDiscover;
@@ -31,6 +32,7 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
     public function __construct(
         private readonly ProviderHttpClient $http,
         private readonly SettingContract $settings,
+        private readonly HtmlSanitizer $htmlSanitizer,
     ) {}
 
     public function name(): string
@@ -196,7 +198,7 @@ class AniListSource implements FetchesTitleDetail, ProvidesDiscover, SearchesTit
             year: isset($start['year']) ? (int) $start['year'] : null,
             firstReleaseDate: $date,
             totalUnits: isset($row['episodes']) ? (int) $row['episodes'] : null,
-            summary: isset($row['description']) ? strip_tags((string) $row['description']) : null,
+            summary: isset($row['description']) ? $this->htmlSanitizer->toPlainText((string) $row['description']) : null,
             popularity: isset($row['popularity']) ? (float) $row['popularity'] : null,
             // averageScore is 0-100.
             rating: !empty($row['averageScore']) ? round((int) $row['averageScore'] / 10, 1) : null,

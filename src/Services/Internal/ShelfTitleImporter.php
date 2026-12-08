@@ -6,7 +6,7 @@ use PluginPlatform\Shelf\Catalog\Contracts\FetchesTitleDetail;
 use PluginPlatform\Shelf\Catalog\Data\ExternalRef;
 use PluginPlatform\Shelf\Catalog\Data\TitleData;
 use PluginPlatform\Shelf\Catalog\ShelfProviderRegistry;
-use PluginPlatform\Shelf\Events\Title\ImportShelfTitleEvent;
+use PluginPlatform\Shelf\Events\Shelf\ImportShelfTitleEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfTitleRepositoryInterface;

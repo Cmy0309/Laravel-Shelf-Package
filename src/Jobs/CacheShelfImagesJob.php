@@ -20,6 +20,8 @@ class CacheShelfImagesJob implements ShouldQueue
 
     public int $timeout = 300;
 
+    public int $backoff = 60;
+
     /** @param list<int> $targetIds */
     public function __construct(public string $targetType, public array $targetIds) {}
 

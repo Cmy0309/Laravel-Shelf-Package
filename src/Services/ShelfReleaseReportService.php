@@ -8,7 +8,7 @@ use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\Enums\ShelfReportStatus;
-use PluginPlatform\Shelf\Events\ReleaseReport\HandleShelfReleaseReportEvent;
+use PluginPlatform\Shelf\Events\Shelf\HandleShelfReleaseReportEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfReleaseReportRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfReleaseReportServiceInterface;
@@ -53,6 +53,7 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
                 'reported_up_to' => $report->reported_up_to,
                 'reported_by' => $report->reported_by,
                 'status' => $report->status,
+                'is_pending' => in_array($report->status, [ShelfReportStatus::PENDING, ShelfReportStatus::PENDING->value], true),
                 'handled_by' => $report->handled_by,
                 'handled_at' => $report->handled_at,
                 'created_at' => $report->created_at,
@@ -91,6 +92,7 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
+        $data = $this->dataAccessManager->filterCurrentInput(null, $data);
         $season = $this->seasonRepository->findSeasonById((int) $data['season_id']) ?? throw ShelfException::seasonNotFound();
         $value = (int) $data['reported_up_to'];
         if ($value <= (int) $season->released_up_to) {
@@ -118,11 +120,12 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
 
         $report = $this->reportRepository->findById((int) $data['id']) ?? throw ShelfException::reportNotFound();
         $this->dataAccessManager->authorizeCurrentRow($report);
+        $data = $this->dataAccessManager->filterCurrentInput($report, $data);
         $accept = $data['action'] === 'accept';
 
         return DB::transaction(function () use ($report, $accept): bool {
             $locked = $this->reportRepository->findByIdForUpdate($report->id) ?? throw ShelfException::reportNotFound();
-            if ($locked->status !== ShelfReportStatus::PENDING->value) {
+            if (!in_array($locked->status, [ShelfReportStatus::PENDING, ShelfReportStatus::PENDING->value], true)) {
                 throw ShelfException::reportAlreadyHandled();
             }
 

@@ -5,7 +5,7 @@ namespace PluginPlatform\Shelf\Services;
 use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Services\BaseService;
-use PluginPlatform\Shelf\Events\Title\MergeShelfTitlesEvent;
+use PluginPlatform\Shelf\Events\Shelf\MergeShelfTitlesEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfExternalIdRepositoryInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfImageRepositoryInterface;
@@ -51,6 +51,7 @@ class ShelfSyncService extends BaseService implements ShelfSyncServiceInterface
         $this->dataAccessManager->authorizeCurrentAction();
 
         $title = $this->findTitle($data['title_id'] ?? null);
+        $data = $this->dataAccessManager->filterCurrentInput($title, $data);
         $provider = (string) $data['provider'];
         if (!$this->externalIdRepository->getOfTarget('title', (int) $title->id)->contains('provider', $provider)) {
             throw ShelfException::providerNotFound($provider);

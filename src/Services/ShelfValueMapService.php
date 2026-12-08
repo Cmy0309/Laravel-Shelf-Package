@@ -105,10 +105,11 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
 
         $map = $this->valueMapRepository->findById((int) $data['id']) ?? throw ShelfException::valueMapNotFound();
         $this->dataAccessManager->authorizeCurrentRow($map);
+        $data = $this->dataAccessManager->filterCurrentInput($map, $data);
 
         $status = (string) $data['status'];
         $value = $data['dictionary_value'] ?? null;
-        if ($status === ShelfValueMapStatus::MAPPED->value) {
+        if (in_array($status, [ShelfValueMapStatus::MAPPED, ShelfValueMapStatus::MAPPED->value], true)) {
             if (!is_string($value) || !$this->valueMapper->isDictionaryValue($map->kind, $value)) {
                 throw ShelfException::valueMapDictionaryInvalid();
             }
