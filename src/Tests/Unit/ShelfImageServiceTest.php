@@ -10,6 +10,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PluginPlatform\Core\Mechanisms\FileStorage\Contracts\UploadFileServiceContract;
 use PluginPlatform\Core\Mechanisms\FileStorage\Models\Media;
 use PluginPlatform\Core\Mechanisms\FileStorage\Services\StorageService;
+use PluginPlatform\Core\Mechanisms\FileStorage\Services\TemporaryFileService;
 use PluginPlatform\Core\Mechanisms\Secrets\Contracts\SecretConfigContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
 use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
@@ -32,6 +33,8 @@ class ShelfImageServiceTest extends BaseTestCase
 
     private ShelfImageService $service;
 
+    private string $temporaryRoot;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -39,6 +42,7 @@ class ShelfImageServiceTest extends BaseTestCase
         $this->imageRepository = $this->createMock(ShelfImageRepositoryInterface::class);
         $this->uploadFileService = $this->createMock(UploadFileServiceContract::class);
         $this->storageService = $this->createMock(StorageService::class);
+        $this->temporaryRoot = sys_get_temp_dir().DIRECTORY_SEPARATOR.'shelf-image-test-'.bin2hex(random_bytes(4));
         $provider = $this->createStub(ShelfProviderContract::class);
         $provider->method('name')->willReturn('tmdb');
         $provider->method('imageUrl')->willReturnCallback(fn (string $path, string $kind): string => 'https://image.tmdb.org/t/p/w500'.$path);
@@ -50,7 +54,16 @@ class ShelfImageServiceTest extends BaseTestCase
             $this->storageService,
             // ProviderHttpClient is final: a real instance, with its downloads answered by Http::fake().
             new ProviderHttpClient($this->createStub(SecretConfigContract::class)),
+            new TemporaryFileService($this->temporaryRoot),
         );
+    }
+
+    protected function tearDown(): void
+    {
+        (new TemporaryFileService($this->temporaryRoot))->prune(new \DateTimeImmutable('+1 minute'));
+        @rmdir($this->temporaryRoot);
+
+        parent::tearDown();
     }
 
     public function test_get_image_urls_prefers_an_uploaded_image_over_a_provider_one(): void
@@ -142,15 +155,23 @@ class ShelfImageServiceTest extends BaseTestCase
             'https://image.tmdb.org/t/p/w500/a.png' => Http::response('png-bytes'),
             '*' => Http::response('', 404),
         ]);
+        $uploadedPath = null;
         $this->uploadFileService->expects($this->once())->method('upload')
             ->with(
                 $this->callback(fn (UploadedFile $file): bool => $file->getClientOriginalName() === 'poster-9.png'),
                 ['is_protected' => true, 'mediable_id' => 9, 'mediable_type' => 'shelf_title'],
             )
-            ->willReturn((new Media)->forceFill(['id' => 40]));
+            ->willReturnCallback(function (UploadedFile $file) use (&$uploadedPath): Media {
+                $uploadedPath = $file->getPathname();
+                $this->assertSame('png-bytes', file_get_contents($uploadedPath));
+
+                return (new Media)->forceFill(['id' => 40]);
+            });
         $this->imageRepository->expects($this->once())->method('update')->with($image, ['source' => 'cached', 'media_id' => 40])->willReturn(true);
 
         $this->assertSame(1, $this->service->cacheImages('title', [9]), 'an image that could not be downloaded is skipped');
+        $this->assertStringStartsWith($this->temporaryRoot, (string) $uploadedPath, 'the download is a Core temporary file');
+        $this->assertFileDoesNotExist((string) $uploadedPath, 'the temporary file is deleted after the upload');
     }
 
     public function test_preview_shelf_image_streams_a_known_media(): void
