@@ -4,7 +4,9 @@ namespace PluginPlatform\Shelf\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use PluginPlatform\Core\Mechanisms\FileStorage\Contracts\TemporaryFileServiceContract;
 use PluginPlatform\Core\Mechanisms\FileStorage\Contracts\UploadFileServiceContract;
+use PluginPlatform\Core\Mechanisms\FileStorage\DTO\TemporaryFile;
 use PluginPlatform\Core\Mechanisms\FileStorage\Services\StorageService;
 use PluginPlatform\Core\Services\BaseService;
 use PluginPlatform\Shelf\DTO\ImageData;
@@ -49,6 +51,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
         private readonly UploadFileServiceContract $uploadFileService,
         private readonly StorageService $storageService,
         private readonly ProviderHttpClient $httpClient,
+        private readonly TemporaryFileServiceContract $temporaryFileService,
     ) {}
 
     public function getImageUrls(string $targetType, array $targetIds, ?array $kinds = null): array
@@ -134,28 +137,26 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
                 continue;
             }
 
-            $extension = strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION)) ?: 'jpg';
-            $temp = tempnam(sys_get_temp_dir(), 'shelf');
-            if ($temp === false) {
-                continue;
-            }
-            file_put_contents($temp, $bytes);
+            $extension = strtolower(pathinfo(parse_url($url, PHP_URL_PATH) ?: '', PATHINFO_EXTENSION));
+            $extension = preg_match('/^[a-z0-9]{1,10}$/D', $extension) === 1 ? $extension : 'jpg';
 
             try {
-                $media = $this->uploadFileService->upload(
-                    new UploadedFile($temp, $image->kind.'-'.$image->target_id.'.'.$extension, null, null, true),
-                    [
-                        'is_protected' => true,
-                        'mediable_id' => $image->target_id,
-                        'mediable_type' => self::MEDIABLE_TYPES[$targetType] ?? $targetType,
-                    ],
-                );
-                $this->imageRepository->update($image, ['source' => ShelfImageSource::CACHED->value, 'media_id' => $media->id]);
+                // The download only lives for this upload: a Core temporary file, deleted when the callback ends.
+                $this->temporaryFileService->using('shelf', $extension, function (TemporaryFile $temp) use ($image, $targetType, $bytes, $extension): void {
+                    file_put_contents($temp->absolutePath(), $bytes);
+                    $media = $this->uploadFileService->upload(
+                        new UploadedFile($temp->absolutePath(), $image->kind.'-'.$image->target_id.'.'.$extension, null, null, true),
+                        [
+                            'is_protected' => true,
+                            'mediable_id' => $image->target_id,
+                            'mediable_type' => self::MEDIABLE_TYPES[$targetType] ?? $targetType,
+                        ],
+                    );
+                    $this->imageRepository->update($image, ['source' => ShelfImageSource::CACHED->value, 'media_id' => $media->id]);
+                });
                 $cached++;
             } catch (Throwable) {
                 // A failed download keeps the provider URL: the image is still shown.
-            } finally {
-                @unlink($temp);
             }
         }
 
