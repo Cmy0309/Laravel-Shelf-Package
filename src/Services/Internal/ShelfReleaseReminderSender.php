@@ -70,7 +70,6 @@ final class ShelfReleaseReminderSender
                 data: [
                     'count' => count($lines),
                     'titles' => implode("\n", array_slice($lines, 0, 20)),
-                    'url' => '/shelf_calendar',
                 ],
                 recipients: [(int) $userId],
                 channels: ['in_app'],
