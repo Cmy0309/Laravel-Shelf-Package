@@ -127,4 +127,13 @@ return [
         'name' => 'Infinite Scroll',
         'remark' => 'Discover and My Shelf load the next page when scrolled to the end; off shows a Load More button.',
     ],
+    [
+        'key' => 'shelf_health_check_interval_minutes',
+        'value' => env('SHELF_HEALTH_CHECK_INTERVAL_MINUTES', 30),
+        'type' => 'integer',
+        'built_in' => 1,
+        'return_frontend' => 0,
+        'name' => 'Health Check Interval (minutes)',
+        'remark' => 'How often scheduled monitoring runs the Shelf provider health check, in minutes. 0 turns the check off.',
+    ],
 ];

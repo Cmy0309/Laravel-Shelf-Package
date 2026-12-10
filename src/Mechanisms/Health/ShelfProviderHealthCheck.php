@@ -4,6 +4,7 @@ namespace PluginPlatform\Shelf\Mechanisms\Health;
 
 use PluginPlatform\Core\Mechanisms\Health\Contracts\HealthCheckContract;
 use PluginPlatform\Core\Mechanisms\Health\DTO\HealthCheckResult;
+use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use Throwable;
 
@@ -16,7 +17,10 @@ class ShelfProviderHealthCheck implements HealthCheckContract
 {
     private const PREFIX = 'shelf.';
 
-    public function __construct(private readonly ShelfProviderRegistry $registry) {}
+    public function __construct(
+        private readonly ShelfProviderRegistry $registry,
+        private readonly SettingContract $settings,
+    ) {}
 
     public function key(): string
     {
@@ -28,10 +32,10 @@ class ShelfProviderHealthCheck implements HealthCheckContract
         return __('shelf::errors.health_label_providers');
     }
 
-    /** External APIs with rate limits: not more often than every 30 minutes. */
+    /** From the shelf_health_check_interval_minutes setting; 0 or less turns the check off. */
     public function intervalMinutes(): int
     {
-        return 30;
+        return (int) $this->settings->getSettingValueByKey('shelf_health_check_interval_minutes', 30);
     }
 
     public function run(): array
