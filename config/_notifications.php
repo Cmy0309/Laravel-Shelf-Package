@@ -1,19 +1,23 @@
 <?php
 
 /*
- * In-app reminder that units of followed titles were released (shelf:release-reminders).
+ * In-app reminder that units of followed titles were released (shelf:release-reminders). One plain-text row:
+ * every text channel (in-app, web push...) shares it; the link opens the release calendar.
  */
 return [
     [
         'key' => 'shelf.release',
-        'channel' => 'in_app',
-        'blade_view' => 'shelf::emails.release_text',
+        'channel' => 'text',
         'content_type' => 'text',
+        'subject' => 'shelf::notification.release.subject',
+        'message' => 'shelf::notification.release.message',
         'locale' => 'en',
         'version' => 'v1',
         'metadata' => [],
         'category' => 'shelf',
-        'subject' => 'shelf::email.subjects.release',
+        'link' => [
+            'permission' => 'shelf_calendar:view',
+        ],
         'variables' => [
             'count' => [
                 'type' => 'text',
@@ -24,11 +28,6 @@ return [
                 'type' => 'text',
                 'example' => 'Frieren EP12',
                 'description' => 'One line per released unit',
-            ],
-            'url' => [
-                'type' => 'text',
-                'example' => '/shelf_calendar',
-                'description' => 'Link to the release calendar',
             ],
         ],
     ],
