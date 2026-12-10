@@ -17,14 +17,14 @@ return [
     'backend_dependencies' => [
         [
             'package' => 'plugin-platform/core',
-            'constraint' => '^1.3.0',
+            'constraint' => '^1.4.0',
             'required' => true,
         ],
     ],
     'frontend_dependencies' => [
         [
             'package' => '@plugin-platform/core-ui',
-            'constraint' => '^1.3.0',
+            'constraint' => '^1.4.0',
             'required' => true,
         ],
     ],
