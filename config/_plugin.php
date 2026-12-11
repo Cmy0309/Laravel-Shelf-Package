@@ -24,7 +24,7 @@ return [
     'frontend_dependencies' => [
         [
             'package' => '@plugin-platform/core-ui',
-            'constraint' => '^1.4.0',
+            'constraint' => '^1.5.0',
             'required' => true,
         ],
     ],
