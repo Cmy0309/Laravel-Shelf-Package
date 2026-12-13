@@ -561,7 +561,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
                 'label' => __('shelf::filter_sort.country'),
                 'value' => 'title.country',
                 'type' => 'dict',
-                'options' => $this->dictionaryService->getDictionaryOptions('shelf_country') ?? [],
+                'options' => $this->dictionaryService->getDictionaryOptions('reference_country') ?? [],
                 'show_in' => ['filters'],
             ],
             [
