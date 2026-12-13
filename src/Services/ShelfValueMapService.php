@@ -93,8 +93,8 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
             'status' => $this->enumParserService->getEnumDictList(ShelfValueMapStatus::class)['value'],
             // The dictionary each kind maps to (ShelfValueMapper::DICTIONARIES), keyed by kind.
             'genre' => $this->dictionaryService->getDictionaryOptions('shelf_genre'),
-            'country' => $this->dictionaryService->getDictionaryOptions('shelf_country'),
-            'language' => $this->dictionaryService->getDictionaryOptions('shelf_language'),
+            'country' => $this->dictionaryService->getDictionaryOptions('reference_country'),
+            'language' => $this->dictionaryService->getDictionaryOptions('reference_language'),
             'credit_role' => $this->dictionaryService->getDictionaryOptions('shelf_credit_role'),
             'platform' => $this->dictionaryService->getDictionaryOptions('shelf_platform'),
             'type' => $this->dictionaryService->getDictionaryOptions('shelf_title_type'),

@@ -71,7 +71,8 @@ final class ShelfDiscoverAggregator
             'original_name' => $this->firstFilled($items, fn (TitleData $item) => $item->originalName),
             'type' => $this->firstFilled($items, fn (TitleData $item) => $item->type),
             'year' => $this->firstFilled($items, fn (TitleData $item) => $item->year),
-            'country' => $this->firstFilled($items, fn (TitleData $item) => $item->country),
+            // The provider's ISO code in the reference_country form (lower case), so the card shows its dictionary label.
+            'country' => $this->firstFilled($items, fn (TitleData $item) => $item->country === null ? null : strtolower($item->country)),
             'release_status' => $this->firstFilled($items, fn (TitleData $item) => $item->releaseStatus),
             'summary' => $this->firstFilled($items, fn (TitleData $item) => $item->summary),
             'popularity' => max(array_map(fn (TitleData $item): float => (float) $item->popularity, $items)),

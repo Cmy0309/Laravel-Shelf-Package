@@ -27,9 +27,15 @@ class ShelfValueMapperTest extends BaseTestCase
     #[Test]
     public function an_identical_dictionary_value_needs_no_suggestion(): void
     {
-        $mapper = $this->mapper(['shelf_country' => ['KR', 'JP']]);
+        $mapper = $this->mapper(['reference_country' => ['kr', 'jp'], 'reference_language' => ['ko', 'yue']]);
 
-        $this->assertSame('KR', $mapper->map('tvmaze', 'country', 'kr'));
+        // The providers send upper-case ISO country codes; reference_country keeps them lower case.
+        $this->assertSame('kr', $mapper->map('tmdb', 'country', 'KR'));
+        $this->assertSame('kr', $this->created[0]['dictionary_value']);
+        $this->assertSame('jp', $mapper->map('tvmaze', 'country', 'jp'));
+        $this->assertSame('ko', $mapper->map('tmdb', 'language', 'ko'));
+        $this->assertSame('yue', $mapper->map('tmdb', 'language', 'cn'));
+        $this->assertNull($mapper->map('tmdb', 'country', 'XX'));
     }
 
     #[Test]

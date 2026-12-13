@@ -134,7 +134,8 @@ class ShelfDiscoverService extends BaseService implements ShelfDiscoverServiceIn
 
         return [
             'providers' => $this->providerRegistry->describe(),
-            'default_region' => $this->settingService->getSettingValueByKey('shelf_default_region', 'MY'),
+            // The default of the discover country filter: a reference_country value (lower case).
+            'default_region' => strtolower((string) $this->settingService->getSettingValueByKey('shelf_default_region', 'MY')),
         ];
     }
 

@@ -9,15 +9,16 @@ use Throwable;
 
 /**
  * Internal: provider values (TMDB genre 10759, Bangumi tag 校园, country 'KR', role 'Director') to local dictionary
- * values through shelf_value_maps. A value seen for the first time is mapped automatically when a known suggestion or
+ * values through shelf_value_maps. Country and language map to the ReferenceData dictionaries reference_country /
+ * reference_language, whose values are lower case: a provider's 'KR' becomes 'kr'. A value seen for the first time is mapped automatically when a known suggestion or
  * an identical dictionary value exists; otherwise it waits as 'pending' on the Value Maps page and is skipped.
  */
 final class ShelfValueMapper
 {
     public const DICTIONARIES = [
         'genre' => 'shelf_genre',
-        'country' => 'shelf_country',
-        'language' => 'shelf_language',
+        'country' => 'reference_country',
+        'language' => 'reference_language',
         'credit_role' => 'shelf_credit_role',
         'platform' => 'shelf_platform',
         'type' => 'shelf_title_type',
@@ -132,8 +133,8 @@ final class ShelfValueMapper
             return $this->isDictionaryValue($kind, $suggested) ? $suggested : null;
         }
 
-        // ISO codes and identical values need no mapping (country 'KR', language 'ko', genre 'drama').
-        foreach (array_unique([$value, strtoupper($value), strtolower($value), str_replace([' ', '-'], '_', strtolower($value))]) as $candidate) {
+        // ISO codes and identical values need no mapping (country 'KR' → 'kr', language 'ko', genre 'drama').
+        foreach (array_unique([$value, strtolower($value), strtoupper($value), str_replace([' ', '-'], '_', strtolower($value))]) as $candidate) {
             if ($this->isDictionaryValue($kind, $candidate)) {
                 return $candidate;
             }

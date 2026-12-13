@@ -153,11 +153,16 @@ final class ShelfTitleMerger
         return is_array($order) ? array_values($order) : $this->providerOrder($title->type, $title->country);
     }
 
-    /** @return list<string> */
+    /**
+     * The country is a reference_country value (lower case, e.g. 'cn'); the setting keys use the upper-case ISO code
+     * ("drama:CN"), so the lookup is case-insensitive.
+     *
+     * @return list<string>
+     */
     public function providerOrder(?string $type, ?string $country): array
     {
         $priority = $this->json('shelf_provider_priority');
-        $order = $priority[$type.':'.$country] ?? $priority[(string) $type] ?? $priority['default'] ?? [];
+        $order = $priority[$type.':'.strtoupper((string) $country)] ?? $priority[$type.':'.strtolower((string) $country)] ?? $priority[(string) $type] ?? $priority['default'] ?? [];
 
         return is_array($order) ? array_values($order) : [];
     }

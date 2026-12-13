@@ -112,7 +112,8 @@ class TmdbSource implements ShelfDiscoverSourceContract, ShelfPersonCreditsSourc
     public function discover(string $tab, array $params = [], int $page = 1): array
     {
         $cache = $this->cacheMinutes();
-        $origin = !empty($params['country']) ? ['with_origin_country' => $params['country']] : [];
+        // The country filter is a reference_country value (lower case); TMDB takes the upper-case ISO code.
+        $origin = !empty($params['country']) ? ['with_origin_country' => strtoupper((string) $params['country'])] : [];
 
         return match ($tab) {
             'trending' => $this->mapList($this->get('/trending/all/week', ['page' => $page], $cache)['results'] ?? []),

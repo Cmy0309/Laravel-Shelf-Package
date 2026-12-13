@@ -20,6 +20,11 @@ return [
             'constraint' => '^1.4.0',
             'required' => true,
         ],
+        [
+            'package' => 'plugin-platform/reference-data',
+            'constraint' => '^1.0.0',
+            'required' => true,
+        ],
     ],
     'frontend_dependencies' => [
         [

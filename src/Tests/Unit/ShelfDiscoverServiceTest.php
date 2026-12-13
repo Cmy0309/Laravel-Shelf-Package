@@ -122,7 +122,7 @@ class ShelfDiscoverServiceTest extends BaseTestCase
 
         $result = $this->service([$provider], ['shelf_default_region' => 'JP'])->getShelfProviderList();
 
-        $this->assertSame('JP', $result['default_region']);
+        $this->assertSame('jp', $result['default_region']);
         $this->assertSame('tmdb', $result['providers'][0]['name']);
         $this->assertTrue($result['providers'][0]['configured']);
     }

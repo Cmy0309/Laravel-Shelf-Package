@@ -206,7 +206,7 @@ class ShelfSyncServiceTest extends BaseTestCase
 
     private function title(int $id, string $name = 'Frieren'): ShelfTitle
     {
-        return (new ShelfTitle)->forceFill(['id' => $id, 'name' => $name, 'original_name' => $id === 10 ? 'Sōsō no Frieren' : null, 'type' => 'anime', 'country' => 'JP', 'primary_provider' => 'tmdb']);
+        return (new ShelfTitle)->forceFill(['id' => $id, 'name' => $name, 'original_name' => $id === 10 ? 'Sōsō no Frieren' : null, 'type' => 'anime', 'country' => 'jp', 'primary_provider' => 'tmdb']);
     }
 
     private function externalId(): ShelfExternalId
