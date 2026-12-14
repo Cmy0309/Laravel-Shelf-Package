@@ -17,7 +17,7 @@ return [
     'backend_dependencies' => [
         [
             'package' => 'plugin-platform/core',
-            'constraint' => '^1.4.0',
+            'constraint' => '^1.5.0',
             'required' => true,
         ],
         [
