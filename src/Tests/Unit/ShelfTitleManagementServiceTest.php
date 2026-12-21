@@ -12,6 +12,7 @@ use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Html\Services\HtmlSanitizer;
 use PluginPlatform\Core\Tests\BaseTestCase;
+use PluginPlatform\Core\Tests\Concerns\AssertsIncludeFilters;
 use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
 use PluginPlatform\Shelf\Events\Shelf\CreateShelfTitleEvent;
 use PluginPlatform\Shelf\Events\Shelf\DeleteShelfTitleEvent;
@@ -38,6 +39,8 @@ use PluginPlatform\Shelf\Services\ShelfTitleManagementService;
 
 class ShelfTitleManagementServiceTest extends BaseTestCase
 {
+    use AssertsIncludeFilters;
+
     private ShelfTitleRepositoryInterface&MockObject $titleRepository;
 
     private ShelfSeasonRepositoryInterface&MockObject $seasonRepository;
@@ -133,6 +136,17 @@ class ShelfTitleManagementServiceTest extends BaseTestCase
         $search = array_column(array_filter($this->service->getShelfTitleFilterableList(), fn (array $filter): bool => $filter['search'] ?? false), 'value');
 
         $this->assertSame(['name', 'original_name'], $search);
+    }
+
+    public function test_the_include_filters_of_the_shelf_title_list_split_the_rows(): void
+    {
+        (require dirname(__DIR__, 3).'/database/migrations/2026_12_06_000001_create_shelf_titles_table.php')->up();
+        foreach ([['anime', 'jp', 'ongoing'], ['drama', 'kr', 'ended'], ['movie', null, 'upcoming']] as $i => [$type, $country, $releaseStatus]) {
+            ShelfTitle::query()->insert(['type' => $type, 'name' => "Title {$i}", 'country' => $country, 'release_status' => $releaseStatus]);
+        }
+
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->assertIncludeFiltersSplitTheRows(ShelfTitle::class, $this->service->getShelfTitleFilterableList());
     }
 
     public function test_get_shelf_title_sortable_list_has_the_sort_columns(): void

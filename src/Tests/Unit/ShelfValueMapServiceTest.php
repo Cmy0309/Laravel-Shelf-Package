@@ -8,6 +8,7 @@ use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Tests\BaseTestCase;
+use PluginPlatform\Core\Tests\Concerns\AssertsIncludeFilters;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfValueMapRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfValueMap;
@@ -16,6 +17,8 @@ use PluginPlatform\Shelf\Services\ShelfValueMapService;
 
 class ShelfValueMapServiceTest extends BaseTestCase
 {
+    use AssertsIncludeFilters;
+
     private ShelfValueMapRepositoryInterface&MockObject $repository;
 
     private DataAccessManager&MockObject $dataAccessManager;
@@ -68,6 +71,17 @@ class ShelfValueMapServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $this->assertSame(['provider', 'kind', 'external_value', 'status', 'updated_at'], array_column($this->service->getShelfValueMapFilterableList(), 'value'));
+    }
+
+    public function test_the_include_filters_of_the_shelf_value_map_list_split_the_rows(): void
+    {
+        (require dirname(__DIR__, 3).'/database/migrations/2026_12_06_000011_create_shelf_value_maps_table.php')->up();
+        foreach ([['genre', 'Drama', 'mapped'], ['genre', 'Comedy', 'pending'], ['country', 'JP', 'ignored']] as [$kind, $value, $status]) {
+            ShelfValueMap::query()->insert(['provider' => 'tmdb', 'kind' => $kind, 'external_value' => $value, 'status' => $status]);
+        }
+
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->assertIncludeFiltersSplitTheRows(ShelfValueMap::class, $this->service->getShelfValueMapFilterableList());
     }
 
     public function test_get_shelf_value_map_sortable_list_has_the_sort_columns(): void

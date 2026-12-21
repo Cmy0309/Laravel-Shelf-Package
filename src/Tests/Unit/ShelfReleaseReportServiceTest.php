@@ -9,6 +9,7 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Tests\BaseTestCase;
+use PluginPlatform\Core\Tests\Concerns\AssertsIncludeFilters;
 use PluginPlatform\Shelf\Events\Shelf\HandleShelfReleaseReportEvent;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfReleaseReportRepositoryInterface;
@@ -21,6 +22,8 @@ use PluginPlatform\Shelf\Services\ShelfReleaseReportService;
 
 class ShelfReleaseReportServiceTest extends BaseTestCase
 {
+    use AssertsIncludeFilters;
+
     private ShelfReleaseReportRepositoryInterface&MockObject $reportRepository;
 
     private ShelfSeasonRepositoryInterface&MockObject $seasonRepository;
@@ -93,6 +96,21 @@ class ShelfReleaseReportServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $this->assertSame(['status', 'created_at', 'handled_at'], array_column($this->service->getShelfReleaseReportFilterableList(), 'value'));
+    }
+
+    public function test_the_include_filters_of_the_shelf_release_report_list_split_the_rows(): void
+    {
+        foreach (['000001_create_shelf_titles_table', '000005_create_shelf_seasons_table', '000013_create_shelf_release_reports_table'] as $migration) {
+            (require dirname(__DIR__, 3)."/database/migrations/2026_12_06_{$migration}.php")->up();
+        }
+        ShelfTitle::query()->insert(['id' => 9, 'type' => 'drama', 'name' => 'Title']);
+        ShelfSeason::query()->insert(['id' => 5, 'title_id' => 9, 'season_no' => 1]);
+        foreach (['pending', 'accepted', 'rejected'] as $status) {
+            ShelfReleaseReport::query()->insert(['season_id' => 5, 'reported_up_to' => 10, 'reported_by' => 8, 'status' => $status]);
+        }
+
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->assertIncludeFiltersSplitTheRows(ShelfReleaseReport::class, $this->service->getShelfReleaseReportFilterableList());
     }
 
     public function test_get_shelf_release_report_sortable_list_has_the_sort_columns(): void
