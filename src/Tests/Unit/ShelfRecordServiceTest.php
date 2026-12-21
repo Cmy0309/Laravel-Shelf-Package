@@ -14,6 +14,7 @@ use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Setting\Contracts\SettingContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
+use PluginPlatform\Core\Tests\Concerns\AssertsIncludeFilters;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageServiceInterface;
 use PluginPlatform\Shelf\Interfaces\ShelfRecordRepositoryInterface;
@@ -34,6 +35,8 @@ use PluginPlatform\Shelf\Services\ShelfRecordService;
 
 class ShelfRecordServiceTest extends BaseTestCase
 {
+    use AssertsIncludeFilters;
+
     private ShelfRecordRepositoryInterface&MockObject $recordRepository;
 
     private ShelfTitleRepositoryInterface&MockObject $titleRepository;
@@ -148,6 +151,20 @@ class ShelfRecordServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('resolveCurrentFrontendConfig')->with(null)->willReturn(['fields' => []]);
 
         $this->assertSame(['fields' => []], $this->service->getShelfRecordFrontendConfig());
+    }
+
+    public function test_the_include_filters_of_the_shelf_record_list_split_the_rows(): void
+    {
+        foreach (['000001_create_shelf_titles_table', '000014_create_shelf_user_titles_table'] as $migration) {
+            (require dirname(__DIR__, 3)."/database/migrations/2026_12_06_{$migration}.php")->up();
+        }
+        foreach ([['interested', 'anime', 'jp', true], ['in_progress', 'drama', 'kr', false], ['completed', 'movie', null, false]] as $i => [$status, $type, $country, $favorite]) {
+            ShelfTitle::query()->insert(['id' => $i + 1, 'type' => $type, 'name' => "Title {$i}", 'country' => $country]);
+            ShelfUserTitle::query()->insert(['user_id' => 7, 'title_id' => $i + 1, 'status' => $status, 'is_favorite' => $favorite]);
+        }
+
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->assertIncludeFiltersSplitTheRows(ShelfUserTitle::class, $this->service->getShelfRecordFilterableList());
     }
 
     public function test_get_shelf_record_sortable_list_has_the_sort_columns(): void

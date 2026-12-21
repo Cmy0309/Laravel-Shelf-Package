@@ -7,12 +7,15 @@ use PHPUnit\Framework\MockObject\MockObject;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Tests\BaseTestCase;
+use PluginPlatform\Core\Tests\Concerns\AssertsIncludeFilters;
 use PluginPlatform\Shelf\Interfaces\ShelfSyncRunRepositoryInterface;
 use PluginPlatform\Shelf\Models\ShelfSyncRun;
 use PluginPlatform\Shelf\Services\ShelfSyncRunService;
 
 class ShelfSyncRunServiceTest extends BaseTestCase
 {
+    use AssertsIncludeFilters;
+
     private ShelfSyncRunRepositoryInterface&MockObject $repository;
 
     private DataAccessManager&MockObject $dataAccessManager;
@@ -65,6 +68,17 @@ class ShelfSyncRunServiceTest extends BaseTestCase
         $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
 
         $this->assertSame(['trigger', 'status', 'started_at'], array_column($this->service->getShelfSyncRunFilterableList(), 'value'));
+    }
+
+    public function test_the_include_filters_of_the_shelf_sync_run_list_split_the_rows(): void
+    {
+        (require dirname(__DIR__, 3).'/database/migrations/2026_12_06_000012_create_shelf_sync_runs_table.php')->up();
+        foreach (['success', 'partial', 'failed'] as $status) {
+            ShelfSyncRun::query()->insert(['trigger' => 'manual', 'provider' => 'tmdb', 'status' => $status]);
+        }
+
+        $this->dataAccessManager->expects($this->once())->method('authorizeCurrentAction');
+        $this->assertIncludeFiltersSplitTheRows(ShelfSyncRun::class, $this->service->getShelfSyncRunFilterableList());
     }
 
     public function test_get_shelf_sync_run_sortable_list_has_the_sort_columns(): void
