@@ -17,7 +17,7 @@ return [
     'backend_dependencies' => [
         [
             'package' => 'plugin-platform/core',
-            'constraint' => '^1.5.1',
+            'constraint' => '^1.5.2',
             'required' => true,
         ],
         [
@@ -29,7 +29,7 @@ return [
     'frontend_dependencies' => [
         [
             'package' => '@plugin-platform/core-ui',
-            'constraint' => '^1.5.4',
+            'constraint' => '^1.5.5',
             'required' => true,
         ],
     ],
