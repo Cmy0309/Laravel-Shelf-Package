@@ -29,7 +29,7 @@ return [
     'frontend_dependencies' => [
         [
             'package' => '@plugin-platform/core-ui',
-            'constraint' => '^1.5.5',
+            'constraint' => '^1.5.6',
             'required' => true,
         ],
     ],
