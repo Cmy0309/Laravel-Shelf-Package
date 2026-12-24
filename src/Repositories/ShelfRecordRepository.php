@@ -12,9 +12,12 @@ use PluginPlatform\Shelf\Models\ShelfUserTitle;
 
 class ShelfRecordRepository implements ShelfRecordRepositoryInterface
 {
-    public function getShelfRecordList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
+    /**
+     * @standard-exception list.repository: the user id is required so My Shelf only lists the signed-in user's records, even when a Data Access policy grants the all scope.
+     */
+    public function getShelfRecordList(int $userId, int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator
     {
-        $query = ShelfUserTitle::query();
+        $query = ShelfUserTitle::query()->where('user_id', $userId);
 
         if ($filters) {
             $query->filter($filters);

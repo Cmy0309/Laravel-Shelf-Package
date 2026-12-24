@@ -114,7 +114,7 @@ class ShelfRecordServiceTest extends BaseTestCase
         $this->dataAccessManager->method('projectCurrentOutput')->willReturnArgument(0);
         $this->dataAccessManager->expects($this->once())->method('resolveCurrentRowAbilities')->with($record)->willReturn(['can_edit' => true]);
         $this->recordRepository->expects($this->once())->method('getShelfRecordList')
-            ->with(1, 10, ['status' => 'in_progress', 'is_favorite' => 1], [])
+            ->with(7, 1, 10, ['status' => 'in_progress', 'is_favorite' => 1], [])
             ->willReturn(new LengthAwarePaginator([$record, $orphan], 2, 10, 1));
         $this->stubUnits([$this->unit(51), $this->unit(52)], [51]);
         $this->seasonRepository->method('findUnitById')->with(52)->willReturn($this->unit(52));

@@ -12,7 +12,7 @@ class PreviewShelfTitleRequest extends BaseRequest
             'refs' => ['required', 'array', 'min:1', 'max:10'],
             'refs.*.provider' => ['required', 'string', 'max:30'],
             'refs.*.external_type' => ['required', 'string', 'max:30'],
-            'refs.*.external_id' => ['required', 'string', 'max:100'],
+            'refs.*.external_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/D'],
         ];
     }
 
@@ -32,6 +32,7 @@ class PreviewShelfTitleRequest extends BaseRequest
             'refs.*.external_id.required' => __('shelf::validation.import_shelf_title.refs_external_id.required'),
             'refs.*.external_id.string' => __('shelf::validation.import_shelf_title.refs_external_id.string'),
             'refs.*.external_id.max' => __('shelf::validation.import_shelf_title.refs_external_id.max', ['max' => 100]),
+            'refs.*.external_id.regex' => __('shelf::validation.import_shelf_title.refs_external_id.regex'),
         ];
     }
 }
