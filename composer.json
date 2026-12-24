@@ -9,7 +9,7 @@
     "require": {
         "php": "^8.5",
         "plugin-platform/core": "^1.7.0",
-        "plugin-platform/reference-data": "^1.7.0"
+        "plugin-platform/reference-data": "^1.2.0"
     },
     "require-dev": {
         "laravel/framework": "^13.0"

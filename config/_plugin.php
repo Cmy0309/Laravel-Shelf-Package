@@ -22,7 +22,7 @@ return [
         ],
         [
             'package' => 'plugin-platform/reference-data',
-            'constraint' => '^1.7.0',
+            'constraint' => '^1.2.0',
             'required' => true,
         ],
     ],
