@@ -31,21 +31,23 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
             $data['sorts'] ?? [],
         );
 
+        $items = $paginator->getCollection()->map(fn (ShelfSyncRun $run): array => $this->dataAccessManager->projectCurrentOutput([
+            'id' => $run->id,
+            'trigger' => $run->trigger,
+            'provider' => $run->provider,
+            'title_id' => $run->title_id,
+            'status' => $run->status,
+            'title_count' => $run->title_count,
+            'changed_count' => $run->changed_count,
+            'failed_count' => $run->failed_count,
+            'message' => $run->message,
+            'started_at' => $run->started_at,
+            'finished_at' => $run->finished_at,
+            'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($run),
+        ]))->values()->all();
+
         return [
-            'sync_runs' => $paginator->getCollection()->map(fn (ShelfSyncRun $run): array => $this->dataAccessManager->projectCurrentOutput([
-                'id' => $run->id,
-                'trigger' => $run->trigger,
-                'provider' => $run->provider,
-                'title_id' => $run->title_id,
-                'status' => $run->status,
-                'title_count' => $run->title_count,
-                'changed_count' => $run->changed_count,
-                'failed_count' => $run->failed_count,
-                'message' => $run->message,
-                'started_at' => $run->started_at,
-                'finished_at' => $run->finished_at,
-                'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($run),
-            ]))->values()->all(),
+            'sync_runs' => $items,
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];

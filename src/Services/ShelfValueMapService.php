@@ -40,20 +40,22 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
             $data['sorts'] ?? [],
         );
 
+        $items = $paginator->getCollection()->map(fn (ShelfValueMap $map): array => $this->dataAccessManager->projectCurrentOutput([
+            'id' => $map->id,
+            'provider' => $map->provider,
+            'kind' => $map->kind,
+            'external_value' => $map->external_value,
+            'external_label' => $map->external_label,
+            'dictionary_value' => $map->dictionary_value,
+            'status' => $map->status,
+            'hit_count' => $map->hit_count,
+            'last_seen_at' => $map->last_seen_at,
+            'updated_at' => $map->updated_at,
+            'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($map),
+        ]))->values()->all();
+
         return [
-            'value_maps' => $paginator->getCollection()->map(fn (ShelfValueMap $map): array => $this->dataAccessManager->projectCurrentOutput([
-                'id' => $map->id,
-                'provider' => $map->provider,
-                'kind' => $map->kind,
-                'external_value' => $map->external_value,
-                'external_label' => $map->external_label,
-                'dictionary_value' => $map->dictionary_value,
-                'status' => $map->status,
-                'hit_count' => $map->hit_count,
-                'last_seen_at' => $map->last_seen_at,
-                'updated_at' => $map->updated_at,
-                'abilities' => $this->dataAccessManager->resolveCurrentRowAbilities($map),
-            ]))->values()->all(),
+            'value_maps' => $items,
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];
