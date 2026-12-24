@@ -17,19 +17,19 @@ return [
     'backend_dependencies' => [
         [
             'package' => 'plugin-platform/core',
-            'constraint' => '^1.5.2',
+            'constraint' => '^1.7.0',
             'required' => true,
         ],
         [
             'package' => 'plugin-platform/reference-data',
-            'constraint' => '^1.0.0',
+            'constraint' => '^1.7.0',
             'required' => true,
         ],
     ],
     'frontend_dependencies' => [
         [
             'package' => '@plugin-platform/core-ui',
-            'constraint' => '^1.5.6',
+            'constraint' => '^1.7.0',
             'required' => true,
         ],
     ],
