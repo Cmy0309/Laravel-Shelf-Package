@@ -41,24 +41,26 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
             $data['sorts'] ?? [],
         );
 
+        $items = $paginator->getCollection()->map(fn (ShelfReleaseReport $report): array => $this->dataAccessManager->projectCurrentOutput([
+            'id' => $report->id,
+            'season_id' => $report->season_id,
+            'title_id' => $report->season?->title_id,
+            'title_name' => $report->season?->title?->name,
+            'season_no' => $report->season?->season_no,
+            'released_up_to' => $report->season?->released_up_to,
+            'unit_count' => $report->season?->unit_count,
+            'reported_up_to' => $report->reported_up_to,
+            'reported_by' => $report->reported_by,
+            'status' => $report->status,
+            'is_pending' => in_array($report->status, [ShelfReportStatus::PENDING, ShelfReportStatus::PENDING->value], true),
+            'handled_by' => $report->handled_by,
+            'handled_at' => $report->handled_at,
+            'created_at' => $report->created_at,
+            'abilities' => $this->resolveShelfReleaseReportRowAbilities($report),
+        ]))->values()->all();
+
         return [
-            'reports' => $paginator->getCollection()->map(fn (ShelfReleaseReport $report): array => $this->dataAccessManager->projectCurrentOutput([
-                'id' => $report->id,
-                'season_id' => $report->season_id,
-                'title_id' => $report->season?->title_id,
-                'title_name' => $report->season?->title?->name,
-                'season_no' => $report->season?->season_no,
-                'released_up_to' => $report->season?->released_up_to,
-                'unit_count' => $report->season?->unit_count,
-                'reported_up_to' => $report->reported_up_to,
-                'reported_by' => $report->reported_by,
-                'status' => $report->status,
-                'is_pending' => in_array($report->status, [ShelfReportStatus::PENDING, ShelfReportStatus::PENDING->value], true),
-                'handled_by' => $report->handled_by,
-                'handled_at' => $report->handled_at,
-                'created_at' => $report->created_at,
-                'abilities' => $this->resolveShelfReleaseReportRowAbilities($report),
-            ]))->values()->all(),
+            'reports' => $items,
             'total' => $paginator->total(),
             'totalPageNumber' => $paginator->lastPage(),
         ];

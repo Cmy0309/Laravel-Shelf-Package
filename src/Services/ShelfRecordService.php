@@ -499,7 +499,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         $cards = collect($this->cardBuilder->build($titles->all(), $userId))->keyBy('id');
 
         return $units->map(fn (ShelfUnit $unit): array => [
-            ...$this->unitSummary($unit),
+            ...($this->unitSummary($unit) ?? []),
             'released' => $unit->release_at !== null && $unit->release_at->isPast(),
             'title' => $cards->get($unit->title_id),
         ])->values()->all();

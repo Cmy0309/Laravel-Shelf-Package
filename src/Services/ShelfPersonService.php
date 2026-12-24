@@ -66,7 +66,7 @@ class ShelfPersonService extends BaseService implements ShelfPersonServiceInterf
                 'avatar_url' => $this->imageService->getImageUrls('person', [(int) $person->id], ['avatar'])[$person->id]['avatar'] ?? null,
                 'external_ids' => $externalIds->map(fn (ShelfExternalId $externalId): array => $externalId->only(['provider', 'external_type', 'external_id', 'url']))->values()->all(),
             ]),
-            'titles' => $titles->map(fn ($title): array => [...$cards->get($title->id), 'credits' => $roles[$title->id] ?? []])->values()->all(),
+            'titles' => $titles->map(fn ($title): array => [...($cards->get($title->id) ?? []), 'credits' => $roles[$title->id] ?? []])->values()->all(),
             'provider_titles' => $this->providerTitles($externalIds->all(), $userId),
         ];
     }
