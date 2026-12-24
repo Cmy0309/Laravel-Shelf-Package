@@ -10,8 +10,12 @@ use PluginPlatform\Shelf\Models\ShelfUserTitle;
 
 interface ShelfRecordRepositoryInterface
 {
-    /** @return LengthAwarePaginator<int, ShelfUserTitle> */
-    public function getShelfRecordList(int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
+    /**
+     * @return LengthAwarePaginator<int, ShelfUserTitle>
+     *
+     * @standard-exception list.repository: My Shelf requires the user id in addition to pagination, filters and sorts, so it only lists the signed-in user's records.
+     */
+    public function getShelfRecordList(int $userId, int $pageNumber, int $pageSize, array $filters = [], array $sorts = []): LengthAwarePaginator;
 
     /** @return array<string, int> user title count per status */
     public function countUserTitlesByStatus(int $userId): array;

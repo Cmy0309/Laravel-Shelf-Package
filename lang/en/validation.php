@@ -624,6 +624,7 @@ return [
             'required' => 'The refs external id field is required.',
             'string' => 'The refs external id must be text.',
             'max' => 'The refs external id may not be greater than :max.',
+            'regex' => 'The refs external id may only contain letters, numbers, dashes and underscores.',
         ],
         'decision' => [
             'in' => 'The selected decision is invalid.',
@@ -665,6 +666,7 @@ return [
             'required' => 'The items refs external id field is required.',
             'string' => 'The items refs external id must be text.',
             'max' => 'The items refs external id may not be greater than :max.',
+            'regex' => 'The items refs external id may only contain letters, numbers, dashes and underscores.',
         ],
         'status' => [
             'required' => 'The status field is required.',

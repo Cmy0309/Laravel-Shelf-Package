@@ -60,11 +60,15 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
         private readonly DictionaryContract $dictionaryService,
     ) {}
 
+    /**
+     * @standard-exception list.service: the repository requires the signed-in user's id before the four list arguments, so My Shelf never lists another user's records.
+     */
     public function getShelfRecordList(array $data): array
     {
         $this->dataAccessManager->authorizeCurrentAction();
 
         $paginator = $this->recordRepository->getShelfRecordList(
+            $this->userId(),
             $data['pageNumber'] ?? 1,
             $data['pageSize'] ?? 10,
             $data['filters'] ?? [],

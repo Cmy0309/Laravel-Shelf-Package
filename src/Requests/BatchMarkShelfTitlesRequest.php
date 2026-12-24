@@ -14,7 +14,7 @@ class BatchMarkShelfTitlesRequest extends BaseRequest
             'items.*.refs' => ['nullable', 'array', 'max:10'],
             'items.*.refs.*.provider' => ['required', 'string', 'max:30'],
             'items.*.refs.*.external_type' => ['required', 'string', 'max:30'],
-            'items.*.refs.*.external_id' => ['required', 'string', 'max:100'],
+            'items.*.refs.*.external_id' => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9_-]+$/D'],
             'status' => ['required', 'in:completed,interested'],
         ];
     }
@@ -39,6 +39,7 @@ class BatchMarkShelfTitlesRequest extends BaseRequest
             'items.*.refs.*.external_id.required' => __('shelf::validation.batch_mark_shelf_titles.items_refs_external_id.required'),
             'items.*.refs.*.external_id.string' => __('shelf::validation.batch_mark_shelf_titles.items_refs_external_id.string'),
             'items.*.refs.*.external_id.max' => __('shelf::validation.batch_mark_shelf_titles.items_refs_external_id.max', ['max' => 100]),
+            'items.*.refs.*.external_id.regex' => __('shelf::validation.batch_mark_shelf_titles.items_refs_external_id.regex'),
             'status.required' => __('shelf::validation.batch_mark_shelf_titles.status.required'),
             'status.in' => __('shelf::validation.batch_mark_shelf_titles.status.in'),
         ];
