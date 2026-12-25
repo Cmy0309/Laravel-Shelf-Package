@@ -3,6 +3,7 @@
 namespace PluginPlatform\Shelf\Services;
 
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\DataPermission\Traits\ResolvesFrontendConfig;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
@@ -21,6 +22,8 @@ use PluginPlatform\Shelf\Services\Internal\ShelfValueMapper;
  */
 class ShelfValueMapService extends BaseService implements ShelfValueMapServiceInterface
 {
+    use ResolvesFrontendConfig;
+
     public function __construct(
         private readonly ShelfValueMapRepositoryInterface $valueMapRepository,
         private readonly ShelfValueMapper $valueMapper,
@@ -81,9 +84,7 @@ class ShelfValueMapService extends BaseService implements ShelfValueMapServiceIn
 
     public function getShelfValueMapFrontendConfig(): array
     {
-        $this->dataAccessManager->authorizeCurrentAction();
-
-        return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
+        return $this->currentFrontendConfig();
     }
 
     public function getShelfValueMapOptions(): array

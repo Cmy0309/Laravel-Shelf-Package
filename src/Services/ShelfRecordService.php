@@ -5,6 +5,7 @@ namespace PluginPlatform\Shelf\Services;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\DataPermission\Traits\ResolvesFrontendConfig;
 use PluginPlatform\Core\Mechanisms\Dictionary\Contracts\DictionaryContract;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
@@ -39,6 +40,8 @@ use PluginPlatform\Shelf\Services\Internal\ShelfTitleCardBuilder;
  */
 class ShelfRecordService extends BaseService implements ShelfRecordServiceInterface
 {
+    use ResolvesFrontendConfig;
+
     /** Fields a user may change on their shelf record and on a watch record. */
     private const USER_TITLE_WRITABLE_FIELDS = ['status', 'rating', 'is_favorite', 'note'];
 
@@ -105,9 +108,7 @@ class ShelfRecordService extends BaseService implements ShelfRecordServiceInterf
 
     public function getShelfRecordFrontendConfig(): array
     {
-        $this->dataAccessManager->authorizeCurrentAction();
-
-        return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
+        return $this->currentFrontendConfig();
     }
 
     public function getShelfRecordSortableList(): array

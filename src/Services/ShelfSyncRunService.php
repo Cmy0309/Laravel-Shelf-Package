@@ -3,6 +3,7 @@
 namespace PluginPlatform\Shelf\Services;
 
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\DataPermission\Traits\ResolvesFrontendConfig;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
 use PluginPlatform\Core\Services\BaseService;
@@ -14,6 +15,8 @@ use PluginPlatform\Shelf\Models\ShelfSyncRun;
 /** Read-only history of provider syncs (scheduled, manual, import). */
 class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInterface
 {
+    use ResolvesFrontendConfig;
+
     public function __construct(
         private readonly ShelfSyncRunRepositoryInterface $syncRunRepository,
         private readonly DataAccessManager $dataAccessManager,
@@ -73,9 +76,7 @@ class ShelfSyncRunService extends BaseService implements ShelfSyncRunServiceInte
 
     public function getShelfSyncRunFrontendConfig(): array
     {
-        $this->dataAccessManager->authorizeCurrentAction();
-
-        return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
+        return $this->currentFrontendConfig();
     }
 
     private function buildShelfSyncRunFilterSortList(string $type): array
