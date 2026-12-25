@@ -19,6 +19,7 @@ use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfImage;
 use PluginPlatform\Shelf\Services\Internal\ProviderHttpClient;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -164,7 +165,7 @@ class ShelfImageService extends BaseService implements ShelfImageServiceInterfac
     }
 
     /** A public signed link (routes/public.php): the signature authorizes it; getImageUrls() issues it inside authorized reads. */
-    public function previewShelfImage(int $mediaId): BinaryFileResponse
+    public function previewShelfImage(int $mediaId): BinaryFileResponse|StreamedResponse
     {
         if ($this->imageRepository->findByMediaId($mediaId) === null) {
             throw ShelfException::imageNotFound();

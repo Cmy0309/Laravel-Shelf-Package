@@ -4,6 +4,7 @@ namespace PluginPlatform\Shelf\Services;
 
 use Illuminate\Support\Facades\DB;
 use PluginPlatform\Core\Mechanisms\DataPermission\Services\DataAccessManager;
+use PluginPlatform\Core\Mechanisms\DataPermission\Traits\ResolvesFrontendConfig;
 use PluginPlatform\Core\Mechanisms\EnumParser\Services\EnumParserService;
 use PluginPlatform\Core\Mechanisms\Pipeline\Services\DataPipelineService;
 use PluginPlatform\Core\Services\BaseService;
@@ -22,6 +23,8 @@ use PluginPlatform\Shelf\Services\Internal\ShelfSeasonWriter;
  */
 class ShelfReleaseReportService extends BaseService implements ShelfReleaseReportServiceInterface
 {
+    use ResolvesFrontendConfig;
+
     public function __construct(
         private readonly ShelfReleaseReportRepositoryInterface $reportRepository,
         private readonly ShelfSeasonRepositoryInterface $seasonRepository,
@@ -86,9 +89,7 @@ class ShelfReleaseReportService extends BaseService implements ShelfReleaseRepor
 
     public function getShelfReleaseReportFrontendConfig(): array
     {
-        $this->dataAccessManager->authorizeCurrentAction();
-
-        return $this->dataAccessManager->resolveCurrentFrontendConfig(null);
+        return $this->currentFrontendConfig();
     }
 
     public function createShelfReleaseReport(array $data): bool

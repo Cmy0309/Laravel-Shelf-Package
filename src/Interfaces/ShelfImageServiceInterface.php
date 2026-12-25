@@ -6,6 +6,7 @@ use Illuminate\Http\UploadedFile;
 use PluginPlatform\Shelf\DTO\ImageData;
 use PluginPlatform\Shelf\Models\ShelfImage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 interface ShelfImageServiceInterface
 {
@@ -25,5 +26,5 @@ interface ShelfImageServiceInterface
     /** Downloads the primary provider images of the targets into the file storage. Returns how many were cached. */
     public function cacheImages(string $targetType, array $targetIds): int;
 
-    public function previewShelfImage(int $mediaId): BinaryFileResponse;
+    public function previewShelfImage(int $mediaId): BinaryFileResponse|StreamedResponse;
 }

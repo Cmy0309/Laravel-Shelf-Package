@@ -14,14 +14,17 @@ use PluginPlatform\Core\Mechanisms\FileStorage\Services\TemporaryFileService;
 use PluginPlatform\Core\Mechanisms\Secrets\Contracts\SecretConfigContract;
 use PluginPlatform\Core\Tests\BaseTestCase;
 use PluginPlatform\Shelf\Contracts\ShelfProviderContract;
+use PluginPlatform\Shelf\Controllers\ShelfImageController;
 use PluginPlatform\Shelf\DTO\ImageData;
 use PluginPlatform\Shelf\Exceptions\ShelfException;
 use PluginPlatform\Shelf\Interfaces\ShelfImageRepositoryInterface;
 use PluginPlatform\Shelf\Mechanisms\Catalog\ShelfProviderRegistry;
 use PluginPlatform\Shelf\Models\ShelfImage;
+use PluginPlatform\Shelf\Requests\PreviewShelfImageRequest;
 use PluginPlatform\Shelf\Services\Internal\ProviderHttpClient;
 use PluginPlatform\Shelf\Services\ShelfImageService;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ShelfImageServiceTest extends BaseTestCase
 {
@@ -181,6 +184,17 @@ class ShelfImageServiceTest extends BaseTestCase
         $this->storageService->expects($this->once())->method('streamLocalFile')->with(30)->willReturn($response);
 
         $this->assertSame($response, $this->service->previewShelfImage(30));
+    }
+
+    public function test_preview_shelf_image_streams_an_image_on_a_cloud_disk(): void
+    {
+        $response = new StreamedResponse;
+        $this->imageRepository->method('findByMediaId')->with(30)->willReturn($this->image(['id' => 2, 'media_id' => 30]));
+        $this->storageService->expects($this->once())->method('streamLocalFile')->with(30)->willReturn($response);
+        $request = new PreviewShelfImageRequest;
+        $request->initialize(['id' => 30]);
+
+        $this->assertSame($response, (new ShelfImageController($this->service))->previewShelfImage($request));
     }
 
     public function test_preview_shelf_image_rejects_a_media_that_is_not_a_shelf_image(): void
